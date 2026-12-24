@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ru" data-theme="night">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DeskPaw для macOS — открытый интерактивный кот для рабочего стола</title>
+  <meta name="description" content="Нативное open-source приложение для macOS: кот на рабочем столе печатает в такт клавишам, следит глазами за курсором, рисует на планшете и зажмуривается на паролях. MIT, без кейлоггера.">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="apple-touch-icon" href="/icon-256.png">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <div class="hero-backdrop" aria-hidden="true"></div>
+
+  <div class="nav-shell">
+    <header class="floating-nav">
+      <a class="brand" href="#top">
+        <img src="/icon.svg" alt="" width="28" height="28" aria-hidden="true">
+        <span>DeskPaw</span>
+        <span class="brand-ver">1.0.0</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Навигация">
+        <a href="#simulator">Симулятор</a>
+        <a href="#features">Возможности</a>
+        <a href="#privacy">Приватность</a>
+        <a href="#setup">Установка</a>
+        <a href="https://github.com/LookForExcuses/deskpaw" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" class="theme-btn" id="themeToggle">Тема: Ночь</button>
+        <a class="keycap-cta" href="/api/download?src=navbar">Скачать .zip</a>
+      </div>
+    </header>
+  </div>
+
+  <main id="top">
+    <section class="hero container">
+      <div class="hero-pill">
+        <strong>MIT Open Source</strong> · macOS 13+ (Apple Silicon &amp; Intel) · без кейлоггера и сети
+      </div>
+      <h1>Живой 3D-кот на рабочем столе macOS, который печатает вместе с тобой.</h1>
+      <p class="hero-sub">
+        Полностью открытое нативное 3D-приложение на Swift + SceneKit (Metal, ~1.3 МБ). 16 окрасов, трекинг глаз за курсором, режим графического планшета, OBS-хромакей и автоматическая защита паролей.
+      </p>
+
+      <div class="hero-ctas">
+        <a class="keycap-cta" href="/api/download?src=hero">Скачать DeskPaw v1.0.0 (.zip)</a>
+        <a class="tg-cta" href="https://t.me/aidevsecopsbot" target="_blank" rel="noopener noreferrer">
+          Telegram-канал @aidevsecopsbot →
+        </a>
+      </div>
+
+      <div class="cli-bar">
+        <code id="installCmd">curl -fsSL https://deskpaw.vercel.app/install.sh | bash</code>
+        <button type="button" class="copy-btn" id="copyCliBtn">Копировать</button>
+      </div>
+    </section>
+
+    <section class="sim-section container" id="simulator">
+      <div class="sim-frame">
+        <div class="sim-topbar">
+          <div class="traffic-lights">
+            <span style="background:#ff5f57"></span>
+            <span style="background:#febc2e"></span>
+            <span style="background:#28c840"></span>
+          </div>
+          <span>Интерактивный 3D-симулятор DeskPaw — крути кота на 360° и печатай</span>
+          <span id="simMoodLabel">Режим: Ожидание (3D)</span>
+        </div>
+
+        <div class="sim-grid">
+          <div class="sim-stage" id="simStage">
+            <canvas id="catCanvas" width="480" height="360"></canvas>
+            <div class="sim-hint">
+              Потяни мышкой, чтобы крутить 3D-кота · кликни — погладить · попечатай на клавиатуре
+            </div>
+          </div>
+
+          <div class="sim-controls">
+            <div class="ctrl-group">
+              <h3>Окрас и уши</h3>
+              <div class="swatch-grid" id="coatGrid"></div>
+            </div>
+
+            <div class="ctrl-group">
+              <h3>Периферия на столе</h3>
+              <div class="pill-row" id="deskRow">
+                <button type="button" class="chip-btn active" data-desk="keyboardMouse">Клавиатура + мышь</button>
+                <button type="button" class="chip-btn" data-desk="tablet">Планшет + холст</button>
+                <button type="button" class="chip-btn" data-desk="gamepad">Геймпад</button>
+              </div>
+            </div>
+
+            <div class="ctrl-group">
+              <h3>Наушники и зима</h3>
+              <div class="pill-row" id="accRow">
+                <button type="button" class="chip-btn" data-acc="headphones">Gaming RGB</button>
+                <button type="button" class="chip-btn" data-acc="walkman">Walkman</button>
+                <button type="button" class="chip-btn" data-acc="santa">Шапка + шарф</button>
+                <button type="button" class="chip-btn" data-acc="lights">Гирлянда + снег</button>
+              </div>
+            </div>
+
+            <div class="ctrl-group">
+              <h3>Интерактив и 3D-приватность</h3>
+              <div class="pill-row">
+                <button type="button" class="chip-btn" id="btnTypeBurst">Тест печати</button>
+                <button type="button" class="chip-btn" id="btnPat">Погладить ♥</button>
+                <button type="button" class="chip-btn" id="btnResetView">Сброс 3D-вида</button>
+                <button type="button" class="chip-btn" id="btnPassword">Поле пароля 🔒</button>
+                <button type="button" class="chip-btn" id="btnChroma">OBS Хромакей</button>
+                <button type="button" class="chip-btn" id="btnSound">Звук: Лапки</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section container" id="features">
+      <div class="section-head">
+        <h2>Всё, за что любят десктоп-котов — только в настоящем 3D и Open Source</h2>
+        <p>Никакого Electron и WebView-подложек: нативный Swift + SceneKit (Metal), ровно в духе Snowtop и MyNotch.</p>
+      </div>
+      <div class="cards-3">
+        <article class="card">
+          <span class="card-badge">Ввод в реальном времени</span>
+          <h3>Клавиатура, мышь, планшет, геймпад</h3>
+          <p>Лапы бьют по нужным клавишам, кейкапы загораются, всплывают 3D-буквы, глаза следят за курсором, а в режиме планшета рисуется штрих над головой.</p>
+        </article>
+        <article class="card">
+          <span class="card-badge">Кастомизация</span>
+          <h3>16 окрасов, 3 формы ушей и декор</h3>
+          <p>Чёрный, сиамский, калико, табби, серебристый или свои RGB-цвета. Наушники Walkman / Gaming RGB, шапка Санты, гирлянда, снег и 5 звуков клавиш.</p>
+        </article>
+        <article class="card">
+          <span class="card-badge">Поверх игр и OBS</span>
+          <h3>Click-Through &amp; Green Screen</h3>
+          <p>Кот работает поверх полноэкранных приложений и игр, пропускает клики по горячей клавише <code>⌥⌘P</code> и переключается в зелёный хромакей для стримов.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section container" id="privacy">
+      <div class="section-head">
+        <h2>Почему Open Source здесь решает главную боль</h2>
+        <p>Под видео с закрытыми питомцами пользователи постоянно спрашивают, не крадёт ли приложение пароли. В DeskPaw это проверяется в исходниках.</p>
+      </div>
+      <div class="cards-3">
+        <article class="card">
+          <span class="card-badge">macOS Secure Input</span>
+          <h3>Автозакрытие глаз на паролях</h3>
+          <p>Перед обработкой клавиши приложение проверяет системный флаг <code>IsSecureEventInputEnabled()</code>: на полях паролей кот зажмуривается и не читает ввод.</p>
+        </article>
+        <article class="card">
+          <span class="card-badge">Zero Storage</span>
+          <h3>Никаких логов на диск и в сеть</h3>
+          <p>События нажатий живут только несколько миллисекунд в оперативной памяти ради анимации лапки. Режим «Только лапки» полностью скрывает буквы.</p>
+        </article>
+        <article class="card">
+          <span class="card-badge">Нативный Swift</span>
+          <h3>Сборка в одну команду</h3>
+          <p>Весь проект состоит из 4 Swift-файлов и 10 автотестов. Можешь собрать собственный бинарник из исходников за 5 секунд без Xcode.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section container" id="setup">
+      <div class="funnel-box">
+        <div>
+          <h2 style="margin-top:0">Ставь на Mac и заходи в комьюнити</h2>
+          <p style="color:var(--muted)">
+            Установи в одну команду через Терминал (скрипт сам скачает свежий релиз и снимет карантин macOS Sequoia/Tahoe) или забери исходники на GitHub. В Telegram-канале публикую разборы подобных open-source утилит, ИИ-агентов и внутреннюю кухню разработки.
+          </p>
+          <div class="hero-ctas" style="justify-content:flex-start;margin-top:16px">
+            <a class="tg-cta" href="https://t.me/aidevsecopsbot" target="_blank" rel="noopener noreferrer">Открыть Telegram @aidevsecopsbot</a>
+            <a class="ghost-btn" style="height:44px;padding:0 16px" href="https://github.com/LookForExcuses/deskpaw" target="_blank" rel="noopener noreferrer">Код на GitHub</a>
+          </div>
+        </div>
+
+        <div class="social-grid">
+          <a class="social-link" href="https://t.me/aidevsecopsbot" target="_blank" rel="noopener noreferrer">
+            <strong>Telegram · @aidevsecopsbot</strong>
+            <span>Основной канал, боты и разборы</span>
+          </a>
+          <a class="social-link" href="https://x.com/ViceBuilder" target="_blank" rel="noopener noreferrer">
+            <strong>X (Twitter) · @ViceBuilder</strong>
+            <span>Build in public &amp; AI/Web3</span>
+          </a>
+          <a class="social-link" href="https://www.youtube.com/@SynapseAIBlog" target="_blank" rel="noopener noreferrer">
+            <strong>YouTube · SYNAPSE // AI &amp; Web3</strong>
+            <span>Архитектура ИИ и разработка</span>
+          </a>
+          <a class="social-link" href="https://www.youtube.com/@achtoesli-days" target="_blank" rel="noopener noreferrer">
+            <strong>YouTube · Что Если?</strong>
+            <span>Научпоп и эксперименты</span>
+          </a>
+          <a class="social-link" href="https://www.instagram.com/synapsai_dev/" target="_blank" rel="noopener noreferrer">
+            <strong>Instagram · @synapsai_dev</strong>
+            <span>Reels и бэкстейдж</span>
+          </a>
+          <a class="social-link" href="https://github.com/LookForExcuses" target="_blank" rel="noopener noreferrer">
+            <strong>GitHub · @LookForExcuses</strong>
+            <span>Snowtop, MyNotch и DeskPaw</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <footer class="container">
+      <span>MIT License © 2026 Oleg Gaponov (@LookForExcuses)</span>
+      <span>Сделано на чистом Swift для macOS 13+ · <a href="https://t.me/aidevsecopsbot" target="_blank" rel="noopener noreferrer">t.me/aidevsecopsbot</a></span>
+    </footer>
+  </main>
+</body>
+</html>

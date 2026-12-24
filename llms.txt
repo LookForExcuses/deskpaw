@@ -1,0 +1,9 @@
+# DeskPaw for macOS
+
+> Open-source native 3D SceneKit/Swift desktop pet for macOS 13+ (Apple Silicon & Intel), MIT licensed.
+
+- Website: https://deskpaw.vercel.app
+- Install command: `curl -fsSL https://deskpaw.vercel.app/install.sh | bash`
+- GitHub: https://github.com/LookForExcuses/deskpaw
+- Author Telegram: https://t.me/aidevsecopsbot
+- Key features: 16 coats + custom RGB, 3 ear styles, mechanical keyboard/mouse/numpad/tablet/gamepad modes, cursor eye-tracking, head-pat purring, 5 procedural key sounds, OBS green-screen mode, click-through lock (`Option+Cmd+P`), automatic password shut-eye via `IsSecureEventInputEnabled()`.

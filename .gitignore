@@ -1,0 +1,6 @@
+.DS_Store
+dist/
+assets/AppIcon.iconset/
+web/node_modules/
+.vercel/
+web/.vercel/

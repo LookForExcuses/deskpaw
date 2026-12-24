@@ -123,6 +123,16 @@ struct DeskPawTestRunner {
         prefs.resetVisualDefaults()
         expect(abs(prefs.cameraYaw - 0.16) < 0.001 && prefs.cameraParallax, "3D camera reset to default")
 
-        print("ALL DESKPAW UNIT TESTS PASSED (11/11 suites)")
+        // 12. Key sound mute toggle preserves preset
+        prefs.keySound = .thock
+        prefs.isSoundEnabled = false
+        expect(prefs.effectiveKeySound == .muted, "muted state resolves effectiveKeySound to .muted")
+        expect(prefs.keySound == .thock, "chosen sound preset preserved when muted")
+        let reloadedSound = DeskPawPreferences(defaults: defaults)
+        expect(!reloadedSound.isSoundEnabled && reloadedSound.keySound == .thock, "sound toggle & preset persisted")
+        prefs.isSoundEnabled = true
+        expect(prefs.effectiveKeySound == .thock, "unmuting restores previous preset")
+
+        print("ALL DESKPAW UNIT TESTS PASSED (12/12 suites)")
     }
 }

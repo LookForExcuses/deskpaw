@@ -225,7 +225,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             onTestTap: { [weak self] in
                 guard let self else { return }
                 self.engine.triggerHeadPat()
-                KeySoundEngine.shared.play(self.prefs.keySound)
+                KeySoundEngine.shared.play(for: self.prefs)
             },
             onQuit: {
                 NSApp.terminate(nil)
@@ -342,7 +342,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             secureInput: secure
         )
         if !secure {
-            KeySoundEngine.shared.play(prefs.keySound)
+            KeySoundEngine.shared.play(for: prefs)
         }
     }
 

@@ -125,6 +125,16 @@ public struct DeskPawPopoverView: View {
             }
 
             HStack(spacing: 8) {
+                Button {
+                    prefs.isSoundEnabled.toggle()
+                } label: {
+                    Image(systemName: prefs.isSoundEnabled && prefs.keySound != .muted ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                        .foregroundColor(prefs.isSoundEnabled && prefs.keySound != .muted ? .accentColor : .secondary)
+                        .frame(width: 18)
+                }
+                .buttonStyle(.plain)
+                .help(prefs.isSoundEnabled ? "Выключить звук клавиш" : "Включить звук клавиш")
+
                 Text("Звук:")
                     .font(.system(size: 11.5))
                     .foregroundColor(.secondary)
@@ -135,6 +145,12 @@ public struct DeskPawPopoverView: View {
                 }
                 .labelsHidden()
                 .pickerStyle(.menu)
+                .disabled(!prefs.isSoundEnabled)
+
+                Toggle("", isOn: $prefs.isSoundEnabled)
+                    .toggleStyle(.switch)
+                    .controlSize(.mini)
+                    .labelsHidden()
             }
         }
     }
@@ -334,7 +350,7 @@ public struct DeskPawStudioView: View {
 
                     Button("Тест клавиши") {
                         engine.registerKeyDown(keyCode: UInt16([0, 1, 2, 3, 14, 15].randomElement()!), characters: nil, prefs: prefs, secureInput: false)
-                        KeySoundEngine.shared.play(prefs.keySound)
+                        KeySoundEngine.shared.play(for: prefs)
                     }
                     .font(.system(size: 11))
                     .buttonStyle(.bordered)
@@ -474,6 +490,23 @@ public struct DeskPawStudioView: View {
             }
 
             Toggle("Всплывающие буквы клавиш над клавиатурой", isOn: $prefs.showFloatingKeycaps)
+
+            Divider()
+            Text("Звук печатания")
+                .font(.headline)
+            Toggle("Озвучивать нажатия клавиш", isOn: $prefs.isSoundEnabled)
+            HStack(spacing: 10) {
+                Picker("Пресет звука", selection: $prefs.keySound) {
+                    ForEach(KeySoundPreset.allCases) { preset in
+                        Text(preset.title).tag(preset)
+                    }
+                }
+                .disabled(!prefs.isSoundEnabled)
+                Button("Тест звука") {
+                    KeySoundEngine.shared.play(for: prefs)
+                }
+                .disabled(!prefs.isSoundEnabled || prefs.keySound == .muted)
+            }
         }
     }
 

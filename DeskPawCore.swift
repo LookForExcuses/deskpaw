@@ -502,7 +502,12 @@ public final class DeskPawPreferences: ObservableObject {
     @Published public var privacyModePawsOnly: Bool = false { didSet { save() } }
     @Published public var closeEyesOnPasswords: Bool = true { didSet { save() } }
     @Published public var trackMouseEyes: Bool = true { didSet { save() } }
+    @Published public var isSoundEnabled: Bool = true { didSet { save() } }
     @Published public var keySound: KeySoundPreset = .paw { didSet { save() } }
+
+    public var effectiveKeySound: KeySoundPreset {
+        isSoundEnabled ? keySound : .muted
+    }
 
     // Geometry
     @Published public var scale: Double = 1.0 {
@@ -578,6 +583,7 @@ public final class DeskPawPreferences: ObservableObject {
         var privacyModePawsOnly: Bool
         var closeEyesOnPasswords: Bool
         var trackMouseEyes: Bool
+        var isSoundEnabled: Bool?
         var keySound: KeySoundPreset
         var scale: Double
         var opacity: Double
@@ -670,6 +676,7 @@ public final class DeskPawPreferences: ObservableObject {
         privacyModePawsOnly = snap.privacyModePawsOnly
         closeEyesOnPasswords = snap.closeEyesOnPasswords
         trackMouseEyes = snap.trackMouseEyes
+        isSoundEnabled = snap.isSoundEnabled ?? true
         keySound = snap.keySound
         scale = min(max(snap.scale, 0.45), 1.80)
         opacity = min(max(snap.opacity, 0.25), 1.0)
@@ -711,6 +718,7 @@ public final class DeskPawPreferences: ObservableObject {
             privacyModePawsOnly: privacyModePawsOnly,
             closeEyesOnPasswords: closeEyesOnPasswords,
             trackMouseEyes: trackMouseEyes,
+            isSoundEnabled: isSoundEnabled,
             keySound: keySound,
             scale: scale,
             opacity: opacity,
@@ -1292,6 +1300,10 @@ public final class KeySoundEngine {
         engine.attach(player)
         engine.connect(player, to: engine.mainMixerNode, format: format)
         buildBuffers()
+    }
+
+    public func play(for prefs: DeskPawPreferences) {
+        play(prefs.effectiveKeySound)
     }
 
     public func play(_ preset: KeySoundPreset) {

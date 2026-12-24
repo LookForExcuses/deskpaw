@@ -880,7 +880,7 @@ btnSound.classList.add('active');
 btnSound.addEventListener('click', () => {
   state.sound = !state.sound;
   btnSound.classList.toggle('active', state.sound);
-  btnSound.textContent = state.sound ? 'Звук: Лапки' : 'Звук: Выкл';
+  btnSound.textContent = state.sound ? '🔊 Звук: Вкл' : '🔇 Звук: Выкл';
 });
 
 // Initialize default visual state

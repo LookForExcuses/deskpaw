@@ -1,5 +1,4 @@
-import { metric, waitUntil } from '@vercel/functions';
-import { cleanTag, detectCountry, LATEST_VERSION, recordEvent } from './_telemetry.mjs';
+import { cleanTag, deferTask, detectCountry, LATEST_VERSION, recordEvent, trackMetric } from './_telemetry.mjs';
 
 export async function POST(request) {
   let body = {};
@@ -13,8 +12,8 @@ export async function POST(request) {
   const appVersion = cleanTag(body.appVersion || LATEST_VERSION, LATEST_VERSION, 16);
 
   try {
-    metric('deskpaw.telemetry_event', 1, { event, outcome: 'success' });
-    waitUntil(recordEvent('app_events', [country, event], { country, event, appVersion }).catch(() => {}));
+    trackMetric('deskpaw.telemetry_event', 1, { event, outcome: 'success' });
+    deferTask(recordEvent('app_events', [country, event], { country, event, appVersion }).catch(() => {}));
     return Response.json({ ok: true, recorded: event });
   } catch (_) {
     return Response.json({ ok: false, error: 'server_error' }, { status: 500 });

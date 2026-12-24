@@ -1,5 +1,4 @@
-import { metric, waitUntil } from '@vercel/functions';
-import { CDN_FALLBACK_ZIP, detectCountry, GITHUB_LATEST_ZIP, GITHUB_REPO, LATEST_VERSION, recordEvent } from './_telemetry.mjs';
+import { CDN_FALLBACK_ZIP, deferTask, detectCountry, GITHUB_LATEST_ZIP, GITHUB_REPO, LATEST_VERSION, recordEvent, trackMetric } from './_telemetry.mjs';
 
 const INSTALL_SCRIPT = `#!/bin/sh
 set -e
@@ -38,8 +37,8 @@ echo "DeskPaw ${LATEST_VERSION} installed to $DEST/DeskPaw.app."
 export async function GET(request) {
   const country = detectCountry(request);
   try {
-    metric('deskpaw.install_script_fetch', 1, { outcome: 'success' });
-    waitUntil(recordEvent('install_fetch', [country], { country }).catch(() => {}));
+    trackMetric('deskpaw.install_script_fetch', 1, { outcome: 'success' });
+    deferTask(recordEvent('install_fetch', [country], { country }).catch(() => {}));
   } catch (_) {}
 
   return new Response(INSTALL_SCRIPT, {

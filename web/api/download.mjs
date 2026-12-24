@@ -1,5 +1,4 @@
-import { metric, waitUntil } from '@vercel/functions';
-import { CDN_FALLBACK_ZIP, cleanTag, detectCountry, GITHUB_LATEST_ZIP, recordEvent } from './_telemetry.mjs';
+import { CDN_FALLBACK_ZIP, cleanTag, deferTask, detectCountry, GITHUB_LATEST_ZIP, recordEvent, trackMetric } from './_telemetry.mjs';
 
 export async function GET(request) {
   const url = new URL(request.url);
@@ -9,8 +8,8 @@ export async function GET(request) {
   const target = useCdn ? CDN_FALLBACK_ZIP : GITHUB_LATEST_ZIP;
 
   try {
-    metric('deskpaw.download_click', 1, { source: src, outcome: 'redirect' });
-    waitUntil(recordEvent('downloads', [country, src], { country, source: src }).catch(() => {}));
+    trackMetric('deskpaw.download_click', 1, { source: src, outcome: 'redirect' });
+    deferTask(recordEvent('downloads', [country, src], { country, source: src }).catch(() => {}));
   } catch (_) {}
 
   return new Response(null, {

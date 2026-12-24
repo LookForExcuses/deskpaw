@@ -1,5 +1,19 @@
 import { put } from '@vercel/blob';
-import { geolocation } from '@vercel/functions';
+import vercelFunctions from '@vercel/functions';
+
+const { geolocation, metric, waitUntil } = vercelFunctions || {};
+
+export function trackMetric(...args) {
+  try {
+    if (typeof metric === 'function') metric(...args);
+  } catch (_) {}
+}
+
+export function deferTask(promise) {
+  try {
+    if (typeof waitUntil === 'function') waitUntil(promise);
+  } catch (_) {}
+}
 
 export const LATEST_VERSION = '1.0.0';
 export const GITHUB_REPO = 'LookForExcuses/deskpaw';

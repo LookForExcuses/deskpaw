@@ -2,7 +2,7 @@
 # Usage: scripts/build.sh [version] -> dist/DeskPaw.app and dist/DeskPaw-<version>.zip (universal)
 set -e
 cd "$(dirname "$0")/.."
-VER="${1:-1.0.0}"
+VER="${1:-1.1.0}"
 
 if [ ! -f assets/AppIcon.icns ]; then
   swift scripts/make_icon.swift

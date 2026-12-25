@@ -1,14 +1,14 @@
 import * as THREE from './vendor/three.module.js';
 
 const COATS = [
-  { id: 'black', name: 'Уголёк', fur: '#1e2129', accent: '#2c303b', belly: '#232630', paw: '#1e2129', eye: '#9FE848', earInner: '#F48FB1', pattern: 'solid' },
-  { id: 'paws', name: 'Носочки', fur: '#20232c', accent: '#2f3440', belly: '#252933', paw: '#F6F5F0', eye: '#F5BD38', earInner: '#F48FB1', pattern: 'solid' },
-  { id: 'tuxedo', name: 'Смокинг', fur: '#16181e', accent: '#252831', belly: '#F5F4EE', paw: '#F5F4EE', eye: '#6CE06E', earInner: '#F48FB1', pattern: 'tuxedo' },
-  { id: 'siamese', name: 'Сиамский', fur: '#EFE5D2', accent: '#4C372B', belly: '#F7F0E2', paw: '#473328', eye: '#58B9FF', earInner: '#E59CA4', pattern: 'pointed' },
-  { id: 'flame', name: 'Огненный', fur: '#FAF3E8', accent: '#E8843C', belly: '#FFFBF4', paw: '#EE944E', eye: '#63C5FF', earInner: '#F7AF9D', pattern: 'pointed' },
-  { id: 'silver', name: 'Серебро', fur: '#D7DCE3', accent: '#848D9B', belly: '#F2F4F7', paw: '#B5BDC9', eye: '#5AD39A', earInner: '#F2A2B4', pattern: 'shaded' },
-  { id: 'ginger', name: 'Рыжик', fur: '#EE9446', accent: '#C86724', belly: '#FBF8F2', paw: '#FBF8F2', eye: '#67CC73', earInner: '#F7A4A4', pattern: 'tabby' },
-  { id: 'pink', name: 'Розовый', fur: '#F9D6DE', accent: '#EC9DB0', belly: '#FFF2F5', paw: '#FFF2F5', eye: '#F6C453', earInner: '#F07594', pattern: 'solid' },
+  { id: 'black', name: 'Уголёк', fur: '#141519', accent: '#202229', belly: '#181a20', paw: '#141519', eye: '#F2BE46', earInner: '#241e25', pattern: 'solid' },
+  { id: 'paws', name: 'Носочки', fur: '#15161b', accent: '#22252d', belly: '#1a1c22', paw: '#F6F5F0', eye: '#F5BD38', earInner: '#262027', pattern: 'solid' },
+  { id: 'tuxedo', name: 'Смокинг', fur: '#15161b', accent: '#22252d', belly: '#F5F4EE', paw: '#F5F4EE', eye: '#6CE06E', earInner: '#262027', pattern: 'tuxedo' },
+  { id: 'siamese', name: 'Сиамский', fur: '#EFE5D2', accent: '#4C372B', belly: '#F7F0E2', paw: '#473328', eye: '#58B9FF', earInner: '#9C8276', pattern: 'pointed' },
+  { id: 'flame', name: 'Огненный', fur: '#FAF3E8', accent: '#E8843C', belly: '#FFFBF4', paw: '#EE944E', eye: '#63C5FF', earInner: '#E5B09B', pattern: 'pointed' },
+  { id: 'silver', name: 'Серебро', fur: '#D7DCE3', accent: '#848D9B', belly: '#F2F4F7', paw: '#B5BDC9', eye: '#5AD39A', earInner: '#B9A3AD', pattern: 'shaded' },
+  { id: 'ginger', name: 'Рыжик', fur: '#EE9446', accent: '#C86724', belly: '#FBF8F2', paw: '#FBF8F2', eye: '#67CC73', earInner: '#E3A49D', pattern: 'tabby' },
+  { id: 'pink', name: 'Розовый', fur: '#F9D6DE', accent: '#EC9DB0', belly: '#FFF2F5', paw: '#FFF2F5', eye: '#F6C453', earInner: '#E398AC', pattern: 'solid' },
 ];
 
 const state = {
@@ -38,7 +38,12 @@ const state = {
   rightRow: 2,
   targetRightRow: 2,
   rightOnKeys: 0,
+  leftArmExtend: 0,
+  rightArmExtend: 0,
+  leftOnMouse: 0,
+  lastLeftType: -10000,
   lastRightType: -10000,
+  lastMouseAct: -10000,
   purrUntil: 0,
   lastActivity: performance.now(),
   activeKeys: [],
@@ -164,31 +169,27 @@ const scene = new THREE.Scene();
 const orbitPivot = new THREE.Group();
 scene.add(orbitPivot);
 
-const camera = new THREE.PerspectiveCamera(33, 480 / 360, 0.2, 40);
-camera.position.set(0, 0.45, 5.8);
+const camera = new THREE.PerspectiveCamera(31, 480 / 360, 0.2, 40);
+camera.position.set(0, 0.36, 5.95);
 camera.lookAt(0, -0.05, 0.05);
 orbitPivot.add(camera);
 
-// Studio Lights
-const keyLight = new THREE.DirectionalLight(0xfff7ec, 2.2);
-keyLight.position.set(-2.5, 4.2, 4.5);
+// Soft Plush Matte Lights (zero plastic glare on dark fur)
+const keyLight = new THREE.DirectionalLight(0xfff7ec, 1.5);
+keyLight.position.set(-2.3, 4.2, 4.6);
 keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(1024, 1024);
 scene.add(keyLight);
 
-const fillLight = new THREE.DirectionalLight(0xc2dcff, 1.25);
+const fillLight = new THREE.DirectionalLight(0xd2e4ff, 0.85);
 fillLight.position.set(3.2, 1.4, 3.6);
 scene.add(fillLight);
 
-const rimLight = new THREE.DirectionalLight(0xe4eeff, 2.2);
+const rimLight = new THREE.DirectionalLight(0xe4eeff, 1.25);
 rimLight.position.set(0.2, 2.8, -4.2);
 scene.add(rimLight);
 
-const backBottomRim = new THREE.DirectionalLight(0x9fb8e8, 1.1);
-backBottomRim.position.set(-2.5, -0.5, -3.5);
-scene.add(backBottomRim);
-
-scene.add(new THREE.AmbientLight(0xffffff, 0.92));
+scene.add(new THREE.AmbientLight(0xffffff, 0.78));
 
 // Materials
 function makeCoatTextures(coat) {
@@ -231,24 +232,6 @@ function makeCoatTextures(coat) {
     hctx.fillStyle = g;
     hctx.fillRect(0, 0, 256, 128);
   }
-
-  hctx.fillStyle = coat.earInner;
-  hctx.globalAlpha = 0.36;
-  hctx.beginPath();
-  hctx.ellipse(fx - 24, 82, 9, 5.5, 0, 0, Math.PI * 2);
-  hctx.ellipse(fx + 24, 82, 9, 5.5, 0, 0, Math.PI * 2);
-  hctx.fill();
-  hctx.strokeStyle = coat.earInner;
-  hctx.globalAlpha = 0.45;
-  hctx.lineWidth = 1.6;
-  [fx - 28, fx + 20].forEach((sx) => {
-    [-3, 2, 7].forEach((dx) => {
-      hctx.beginPath();
-      hctx.moveTo(sx + dx, 80);
-      hctx.lineTo(sx + dx + 2, 85);
-      hctx.stroke();
-    });
-  });
 
   const headTex = new THREE.CanvasTexture(headCv);
   headTex.colorSpace = THREE.SRGBColorSpace;
@@ -316,19 +299,14 @@ function makeSculptedHeadGeo() {
     const nx = Math.sin(phi) * Math.sin(theta);
     const ny = Math.cos(phi);
     const nz = Math.sin(phi) * Math.cos(theta);
-    const cheekBand = Math.exp(-Math.pow((ny + 0.16) / 0.42, 2));
-    const crownTaper = ny > 0.22 ? 1 - 0.055 * Math.pow((ny - 0.22) / 0.78, 1.45) : 1;
-    const rx = 0.55 * crownTaper * (1 + 0.04 * cheekBand);
-    const ry = 0.44;
-    const rz = 0.47 * (1 + 0.03 * cheekBand);
-    let pz = nz * rz;
-    if (nz > 0.25) {
-      const muzzleMask = Math.exp(-Math.pow((ny + 0.24) / 0.28, 2)) * Math.exp(-Math.pow(nx / 0.42, 2));
-      pz += muzzleMask * Math.pow((nz - 0.25) / 0.75, 1.2) * 0.028;
-    }
+    const cheekBand = Math.exp(-Math.pow((ny + 0.18) / 0.45, 2));
+    const crownTaper = ny > 0.25 ? 1 - 0.06 * Math.pow((ny - 0.25) / 0.75, 1.4) : 1;
+    const rx = 0.44 * crownTaper * (1 + 0.05 * cheekBand);
+    const ry = 0.37;
+    const rz = 0.40 * (1 + 0.03 * cheekBand);
     let py = ny * ry;
-    if (ny < -0.58) py += (-0.58 - ny) * 0.045;
-    return [nx * rx, py, pz];
+    if (ny < -0.58) py += (-0.58 - ny) * 0.04;
+    return [nx * rx, py, nz * rz];
   });
 }
 
@@ -340,15 +318,15 @@ function makeSculptedBodyGeo(bendX = 0, leanZ = 0) {
     const ny = Math.cos(phi);
     const nz = Math.sin(phi) * Math.cos(theta);
     const tDown = (1 - ny) * 0.5;
-    const arch = 0.66 + 0.34 * Math.sin(Math.min(tDown * 1.1, 1) * Math.PI * 0.78);
-    const rx = 0.38 * arch;
-    const ry = 0.48;
-    const rz = 0.36 * arch;
+    const pear = 0.62 + 0.44 * Math.pow(Math.sin(Math.min(tDown * 1.08, 1) * Math.PI * 0.78), 0.85);
+    const rx = 0.42 * pear;
+    const ry = 0.56;
+    const rz = 0.39 * pear;
     const spineWeight = Math.pow(Math.max(0, (ny + 0.75) / 1.75), 1.45);
     const px = nx * rx + bendX * spineWeight * 0.18;
     let py = ny * ry;
-    let pz = nz * rz + leanZ * spineWeight * 0.16 + Math.sin(ny * Math.PI * 0.85) * 0.045;
-    if (ny < -0.62) py = -0.62 * ry + (ny + 0.62) * ry * 0.28;
+    const pz = nz * rz + leanZ * spineWeight * 0.16 + Math.exp(-Math.pow((ny + 0.25) / 0.55, 2)) * 0.055 * Math.max(0, nz);
+    if (ny < -0.66) py = -0.66 * ry + (ny + 0.66) * ry * 0.25;
     return [px, py, pz];
   });
 }
@@ -356,15 +334,15 @@ function makeSculptedBodyGeo(bendX = 0, leanZ = 0) {
 function makeSculptedEarGeo(inner) {
   return buildSculptedGeo(20, 14, (u, v) => {
     const ang = u * Math.PI * 2;
-    const height = inner ? 0.28 : 0.44;
-    const prof = Math.pow(Math.sin(v * Math.PI * 0.5), 0.72);
-    const rx = (inner ? 0.105 : 0.185) * prof * (1 + 0.04 * (1 - v));
-    const rz = (inner ? 0.045 : 0.105) * (0.45 + 0.55 * prof);
+    const height = inner ? 0.22 : 0.35;
+    const prof = Math.pow(Math.sin(v * Math.PI * 0.5), 0.76);
+    const rx = (inner ? 0.095 : 0.168) * prof * (1 + 0.04 * (1 - v));
+    const rz = (inner ? 0.038 : 0.095) * (0.45 + 0.55 * prof);
     const x = Math.cos(ang) * rx;
     let z = Math.sin(ang) * rz;
-    if (!inner && Math.sin(ang) > 0) z *= 0.60;
+    if (!inner && Math.sin(ang) > 0) z *= 0.62;
     const y = (1 - v) * height;
-    return [x, y, z - (1 - v) * 0.022];
+    return [x, y, z - (1 - v) * 0.018];
   });
 }
 
@@ -375,17 +353,9 @@ function makeSculptedPawGeo() {
     const nx = Math.sin(phi) * Math.sin(theta);
     const ny = Math.cos(phi);
     const nz = Math.sin(phi) * Math.cos(theta);
-    const rx = 0.118 * (nz > 0 ? 1 + 0.08 * nz : 1);
-    const ry = 0.078;
-    const rz = 0.145;
-    let py = ny * ry;
-    let pz = nz * rz;
-    if (nz > 0.35 && Math.abs(ny) < 0.75) {
-      const scallop = Math.cos(nx * Math.PI * 3) * 0.5 + 0.5;
-      pz += scallop * Math.pow((nz - 0.35) / 0.65, 1.3) * 0.020;
-    }
-    if (ny < -0.4) py = -0.4 * ry + (ny + 0.4) * ry * 0.45;
-    return [nx * rx, py, pz];
+    let py = ny * 0.072;
+    if (ny < -0.45) py = -0.45 * 0.072 + (ny + 0.45) * 0.072 * 0.42;
+    return [nx * 0.102, py, nz * 0.122];
   });
 }
 
@@ -394,17 +364,17 @@ function makeSculptedTailGeo(waveA = 0, waveB = 0, curlUp = 0) {
   const centerAt = (t) => {
     const amp = Math.pow(t, 1.15);
     return new THREE.Vector3(
-      0.06 + 0.68 * Math.sin(t * Math.PI * 0.62) + waveA * amp * 0.22 * Math.sin(t * Math.PI * 1.9) + waveB * amp * 0.18 * Math.cos(t * Math.PI * 1.8),
-      0.04 * Math.sin(t * Math.PI) + (0.58 + curlUp * 0.28) * Math.pow(t, 1.72) + waveA * amp * 0.10 * Math.cos(t * Math.PI * 1.7),
-      -0.14 * Math.sin(t * Math.PI * 1.15) + waveB * amp * 0.16 * Math.sin(t * Math.PI * 2.1) - curlUp * amp * 0.12
+      0.04 + 0.62 * Math.sin(t * Math.PI * 0.64) + waveA * amp * 0.20 * Math.sin(t * Math.PI * 1.9) + waveB * amp * 0.16 * Math.cos(t * Math.PI * 1.8),
+      0.04 * Math.sin(t * Math.PI) + (0.54 + curlUp * 0.26) * Math.pow(t, 1.65) + waveA * amp * 0.09 * Math.cos(t * Math.PI * 1.7),
+      -0.10 * Math.sin(t * Math.PI * 1.15) + waveB * amp * 0.14 * Math.sin(t * Math.PI * 2.1) - curlUp * amp * 0.10
     );
   };
   const radAt = (t) => {
-    if (t > 0.90) {
-      const tt = (t - 0.90) / 0.10;
-      return 0.046 * Math.sqrt(Math.max(0.01, 1 - tt * tt));
+    if (t > 0.88) {
+      const tt = (t - 0.88) / 0.12;
+      return 0.052 * Math.sqrt(Math.max(0.01, 1 - tt * tt));
     }
-    return 0.056 - 0.014 * t + 0.008 * Math.sin(t * Math.PI);
+    return 0.064 - 0.012 * t + 0.006 * Math.sin(t * Math.PI);
   };
   const pos = [], uvs = [], idx = [];
   const upRef = new THREE.Vector3(0, 0, 1);
@@ -437,8 +407,8 @@ function makeSculptedTailGeo(waveA = 0, waveB = 0, curlUp = 0) {
   return geo;
 }
 
-// Indie Toy 4-Step Toon Gradient
-const toonGrad = new THREE.DataTexture(new Uint8Array([115, 168, 218, 255]), 4, 1, THREE.RedFormat);
+// Velvet Soft-Plush Toon Gradient (no harsh plastic banding)
+const toonGrad = new THREE.DataTexture(new Uint8Array([175, 204, 230, 255]), 4, 1, THREE.RedFormat);
 toonGrad.minFilter = THREE.NearestFilter;
 toonGrad.magFilter = THREE.NearestFilter;
 toonGrad.needsUpdate = true;
@@ -452,16 +422,16 @@ const matBelly = new THREE.MeshToonMaterial({ gradientMap: toonGrad });
 const matMuzzle = new THREE.MeshToonMaterial({ gradientMap: toonGrad });
 const matMouth = new THREE.MeshToonMaterial({ gradientMap: toonGrad });
 const matLid = new THREE.MeshToonMaterial({ gradientMap: toonGrad });
-const matIris = new THREE.MeshStandardMaterial({ roughness: 0.14, metalness: 0.04 });
-const matHappyArc = new THREE.MeshStandardMaterial({ roughness: 0.25 });
+const matIris = new THREE.MeshBasicMaterial({ color: 0xf2be46 });
+const matHappyArc = new THREE.MeshBasicMaterial({ color: 0xffe885 });
 
-// Agile Flexible Real-Cat Rig + 2-Bone Analytical IK Limbs
+// Pear-Plush Agile Real-Cat Rig + 2-Bone Analytical IK Limbs
 const catRoot = new THREE.Group();
-catRoot.position.set(0, 0.04, -0.06);
+catRoot.position.set(0, 0.06, -0.06);
 scene.add(catRoot);
 
 const torsoPivot = new THREE.Group();
-torsoPivot.position.set(0, -0.34, -0.08);
+torsoPivot.position.set(0, -0.14, -0.08);
 catRoot.add(torsoPivot);
 
 const torsoBaseGeo = makeSculptedBodyGeo();
@@ -475,29 +445,29 @@ const torsoMesh = new THREE.Mesh(torsoBaseGeo, matFur);
 torsoMesh.castShadow = true;
 torsoPivot.add(torsoMesh);
 
-const bellyMesh = new THREE.Mesh(new THREE.SphereGeometry(0.24, 24, 20), matBelly);
-bellyMesh.scale.set(0.84, 1.12, 0.42);
-bellyMesh.position.set(0, 0.04, 0.19);
+const bellyMesh = new THREE.Mesh(new THREE.SphereGeometry(0.27, 24, 20), matBelly);
+bellyMesh.scale.set(0.86, 1.18, 0.42);
+bellyMesh.position.set(0, -0.06, 0.21);
 torsoPivot.add(bellyMesh);
 
-// Nimble hind haunches & little rear paws tucked under waist
+// Seated haunches & visible front oval rear paws sitting cleanly above keyboard
 [-1, 1].forEach((side) => {
-  const haunch = new THREE.Mesh(new THREE.SphereGeometry(0.19, 18, 16), matFur);
-  haunch.scale.set(0.84, 1.02, 1.16);
-  haunch.position.set(side * 0.27, -0.22, 0.05);
+  const haunch = new THREE.Mesh(new THREE.SphereGeometry(0.20, 18, 16), matFur);
+  haunch.scale.set(0.88, 0.96, 1.10);
+  haunch.position.set(side * 0.24, -0.34, 0.04);
   torsoPivot.add(haunch);
 
   const foot = new THREE.Mesh(new THREE.SphereGeometry(0.105, 16, 14), matPaw);
-  foot.scale.set(0.95, 0.56, 1.32);
-  foot.position.set(side * 0.29, -0.35, 0.22);
+  foot.scale.set(1.04, 0.56, 1.24);
+  foot.position.set(side * 0.22, -0.49, 0.26);
   torsoPivot.add(foot);
 });
 
-// Live-Rippling Slender S-Wave Cat Tail (Three.js morph targets)
+// Live-Rippling Curved Cat Tail on Right Side
 const tailSegments = [];
 const tailGeos = [];
 const tailRootPivot = new THREE.Group();
-tailRootPivot.position.set(0.22, -0.26, -0.20);
+tailRootPivot.position.set(0.23, -0.36, -0.14);
 torsoPivot.add(tailRootPivot);
 tailSegments.push(tailRootPivot);
 
@@ -512,121 +482,82 @@ tailMesh.morphTargetInfluences = [0, 0, 0];
 tailRootPivot.add(tailMesh);
 tailGeos.push(tailMesh);
 
-// Nimble Neck & Agile Feline Head
+// Seamless Neck & Rounded Feline Head
 const neckPivot = new THREE.Group();
-neckPivot.position.set(0, 0.40, 0.06);
+neckPivot.position.set(0, 0.46, 0.05);
 torsoPivot.add(neckPivot);
 
 const headMesh = new THREE.Mesh(makeSculptedHeadGeo(), matHead);
-headMesh.position.set(0, 0.16, 0.04);
+headMesh.position.set(0, 0.12, 0.03);
 headMesh.castShadow = true;
 neckPivot.add(headMesh);
 
 const faceAnchor = new THREE.Group();
-faceAnchor.position.set(0, 0.16, 0.04);
+faceAnchor.position.set(0, 0.12, 0.03);
 neckPivot.add(faceAnchor);
 
-// Alert Agile Cat Ears
+// Soft Rounded Cat Ears
 function makeEar(x, rotZ) {
   const p = new THREE.Group();
-  p.position.set(x, 0.25, -0.02);
-  p.rotation.set(0.06, x < 0 ? 0.18 : -0.18, rotZ);
+  p.position.set(x, 0.20, -0.02);
+  p.rotation.set(0.06, x < 0 ? 0.16 : -0.16, rotZ);
   const outer = new THREE.Mesh(makeSculptedEarGeo(false), matEarAccent);
   outer.position.y = -0.02;
   p.add(outer);
 
   const inner = new THREE.Mesh(makeSculptedEarGeo(true), matEarInner);
-  inner.position.set(0, 0.036, 0.044);
+  inner.position.set(0, 0.030, 0.038);
   p.add(inner);
 
   faceAnchor.add(p);
   return p;
 }
-const earL = makeEar(-0.275, 0.26);
-const earR = makeEar(0.275, -0.26);
+const earL = makeEar(-0.225, 0.24);
+const earR = makeEar(0.225, -0.24);
 
-// Cheek puffs, blush ovals, dainty nose, ":3" smile, agile whiskers
-[-0.044, 0.044].forEach((mx) => {
-  const mz = new THREE.Mesh(new THREE.SphereGeometry(0.052, 16, 12), matMuzzle);
-  mz.scale.set(1.12, 0.72, 0.36);
-  mz.position.set(mx, -0.095, 0.468);
-  faceAnchor.add(mz);
-});
-
-const blushMat = new THREE.MeshBasicMaterial({ color: 0xfc8ea6, transparent: true, opacity: 0.56 });
-[-1, 1].forEach((side) => {
-  const bl = new THREE.Mesh(new THREE.SphereGeometry(0.072, 16, 12), blushMat);
-  bl.scale.set(1.16, 0.55, 0.16);
-  bl.position.set(side * 0.275, -0.115, 0.382);
-  bl.rotation.set(0.08, side * 0.46, -side * 0.12);
-  faceAnchor.add(bl);
-});
-
-const noseMesh = new THREE.Mesh(new THREE.ConeGeometry(0.040, 0.042, 3), matEarInner);
+// Minimalist face (tiny optional nose on light coats, clean crisp white whiskers, NO mouth/blush clutter)
+const noseMesh = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.026, 3), matEarInner);
 noseMesh.rotation.set(Math.PI, Math.PI, 0);
-noseMesh.scale.set(1.15, 0.85, 0.65);
-noseMesh.position.set(0, -0.062, 0.494);
+noseMesh.scale.set(1.1, 0.85, 0.6);
+noseMesh.position.set(0, -0.075, 0.395);
 faceAnchor.add(noseMesh);
 
-[-1, 1].forEach((side) => {
-  const sm = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.009, 8, 16, Math.PI), matMouth);
-  sm.rotation.z = Math.PI;
-  sm.position.set(side * 0.036, -0.094, 0.486);
-  faceAnchor.add(sm);
-});
-
-const whiskerMat = new THREE.MeshToonMaterial({ color: 0xebedf2, gradientMap: toonGrad });
+const whiskerMat = new THREE.MeshBasicMaterial({ color: 0xe6e8ee });
 [-1, 1].forEach((side) => {
   [-1, 0, 1].forEach((row) => {
-    const w = new THREE.Mesh(new THREE.CapsuleGeometry(0.0055, row === 0 ? 0.26 : 0.21, 4, 8), whiskerMat);
-    w.position.set(side * 0.46, -0.082 + row * 0.042, 0.24);
-    w.rotation.set(0.06, side * -0.26, Math.PI * 0.5 + side * row * 0.17);
+    const w = new THREE.Mesh(new THREE.CapsuleGeometry(0.0042, row === 0 ? 0.21 : 0.17, 4, 8), whiskerMat);
+    w.position.set(side * 0.36, -0.068 + row * 0.032, 0.24);
+    w.rotation.set(0.05, side * -0.24, Math.PI * 0.5 + side * row * 0.14);
     faceAnchor.add(w);
   });
 });
 
-// Expressive Slanted Almond-Oval Cat Eyes with Responsive Pupil Dilation
-const eyeRimMat = new THREE.MeshBasicMaterial({ color: 0x16141d });
+// Iconic Matte Slanted Almond-Oval Cat Eyes (pure flat warm iris + vertical dark pupil)
 function makeEye(xPos) {
   const side = xPos < 0 ? -1 : 1;
   const pivot = new THREE.Group();
-  pivot.position.set(xPos, 0.012, 0.408);
-  pivot.rotation.set(0.02, side * 0.16, -side * 0.09);
+  pivot.position.set(xPos, 0.008, 0.352);
+  pivot.rotation.set(0.02, side * 0.14, -side * 0.16);
   faceAnchor.add(pivot);
 
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.128, 0.011, 10, 22, Math.PI * 0.78), eyeRimMat);
-  rim.rotation.z = Math.PI * 0.11;
-  rim.scale.set(1.06, 0.96, 1.0);
-  rim.position.set(0, 0.005, 0.032);
-  pivot.add(rim);
-
-  const iris = new THREE.Mesh(new THREE.SphereGeometry(0.126, 24, 20), matIris);
-  iris.scale.set(1.06, 0.98, 0.42);
+  const iris = new THREE.Mesh(new THREE.SphereGeometry(0.112, 24, 20), matIris);
+  iris.scale.set(1.26, 0.92, 0.28);
   pivot.add(iris);
 
   const pupilGroup = new THREE.Group();
   pivot.add(pupilGroup);
 
   const pupil = new THREE.Mesh(
-    new THREE.SphereGeometry(0.064, 18, 16),
+    new THREE.SphereGeometry(0.056, 18, 16),
     new THREE.MeshBasicMaterial({ color: 0x050608 })
   );
-  pupil.scale.set(0.66, 1.16, 0.30);
-  pupil.position.set(0, 0, 0.040);
+  pupil.scale.set(0.52, 1.18, 0.28);
+  pupil.position.set(0, 0, 0.028);
   pupilGroup.add(pupil);
 
-  const g1 = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-  g1.scale.set(1.12, 0.92, 0.45);
-  g1.position.set(-0.032, 0.035, 0.062);
-  pupilGroup.add(g1);
-
-  const g2 = new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-  g2.position.set(0.028, -0.024, 0.062);
-  pupilGroup.add(g2);
-
-  const lid = new THREE.Mesh(new THREE.SphereGeometry(0.140, 20, 16), matLid);
-  lid.scale.set(1.08, 1.00, 0.58);
-  lid.position.z = 0.012;
+  const lid = new THREE.Mesh(new THREE.SphereGeometry(0.128, 20, 16), matLid);
+  lid.scale.set(1.26, 0.94, 0.42);
+  lid.position.z = 0.008;
   lid.visible = false;
   pivot.add(lid);
 
@@ -634,19 +565,19 @@ function makeEye(xPos) {
   for (let i = 0; i < 5; i++) {
     const t = i / 4;
     const ang = 0.25 * Math.PI + t * 0.5 * Math.PI;
-    const r = 0.088;
-    const seg = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.046, 6, 10), matHappyArc);
-    seg.position.set(-Math.cos(ang) * r, Math.sin(ang) * r - 0.052, 0.095);
+    const r = 0.082;
+    const seg = new THREE.Mesh(new THREE.CapsuleGeometry(0.013, 0.044, 6, 10), matHappyArc);
+    seg.position.set(-Math.cos(ang) * r, Math.sin(ang) * r - 0.048, 0.075);
     seg.rotation.z = ang - Math.PI * 0.5;
     happyArc.add(seg);
   }
   happyArc.visible = false;
   pivot.add(happyArc);
 
-  return { pivot, rim, pupilGroup, pupil, lid, happyArc };
+  return { pivot, pupilGroup, pupil, lid, happyArc };
 }
-const eyeL = makeEye(-0.195);
-const eyeR = makeEye(0.195);
+const eyeL = makeEye(-0.172);
+const eyeR = makeEye(0.172);
 
 // Seamless Live-Deforming Bezier 2-Bone IK Forelegs in catRoot space
 const ARM_U_STEPS = 12;
@@ -738,7 +669,7 @@ function updateArmIK(arm, shoulderPos, targetPos, poleHint, pawPitch, pawRoll) {
     _tmpN2.crossVectors(_tmpN1, _tmpTan).normalize();
 
     const cap = t < 0.05 ? Math.pow(Math.max(0.08, t / 0.05), 0.35) : t > 0.95 ? Math.pow(Math.max(0.08, (1 - t) / 0.05), 0.35) : 1;
-    const rad = (0.084 - 0.026 * t) * cap;
+    const rad = (0.080 - 0.022 * t) * cap;
     for (let iu = 0; iu <= ARM_U_STEPS; iu++) {
       const a = (iu / ARM_U_STEPS) * Math.PI * 2;
       const ca = Math.cos(a), sa = Math.sin(a);
@@ -752,94 +683,94 @@ function updateArmIK(arm, shoulderPos, targetPos, poleHint, pawPitch, pawRoll) {
   }
   arm.limbMesh.geometry.attributes.position.needsUpdate = true;
   arm.limbMesh.geometry.attributes.normal.needsUpdate = true;
-  arm.paw.position.set(_tmpW.x, _tmpW.y - 0.01, _tmpW.z + 0.04);
+  arm.paw.position.set(_tmpW.x, _tmpW.y - 0.01, _tmpW.z + 0.03);
   arm.paw.rotation.set(pawPitch, 0, pawRoll);
 }
 
 function deskToCat(dx, dy, dz) {
-  // deskGroup at (0, -0.68, 0.44), rot.x = 0.28; catRoot at (0, 0.04, -0.06)
-  const c = Math.cos(0.28), s = Math.sin(0.28);
-  return new THREE.Vector3(dx, (dy * c - dz * s) - 0.72, (dy * s + dz * c) + 0.50);
+  // deskGroup at (0, -0.82, 0.46), rot.x = 0.26; catRoot at (0, 0.06, -0.06)
+  const c = Math.cos(0.26), s = Math.sin(0.26);
+  return new THREE.Vector3(dx, (dy * c - dz * s) - 0.88, (dy * s + dz * c) + 0.52);
 }
 
 // Accessories
 const santaGroup = new THREE.Group();
-santaGroup.position.set(0, 0.44, 0.02);
+santaGroup.position.set(0, 0.40, 0.03);
 santaGroup.rotation.set(0.10, 0, -0.06);
-const hatWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
-const hatRedMat = new THREE.MeshStandardMaterial({ color: 0xd9212e, roughness: 0.75 });
-const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.065, 14, 28), hatWhiteMat);
+const hatWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 });
+const hatRedMat = new THREE.MeshStandardMaterial({ color: 0xd92e33, roughness: 0.85 });
+const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.058, 14, 28), hatWhiteMat);
 hatBrim.rotation.x = Math.PI * 0.5;
 santaGroup.add(hatBrim);
-const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.44, 24), hatRedMat);
-hatCone.position.set(-0.04, 0.21, -0.02);
+const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.38, 24), hatRedMat);
+hatCone.position.set(-0.035, 0.18, -0.02);
 hatCone.rotation.z = 0.24;
 santaGroup.add(hatCone);
-const hatPom = new THREE.Mesh(new THREE.SphereGeometry(0.072, 16, 14), hatWhiteMat);
-hatPom.position.set(-0.14, 0.43, -0.04);
+const hatPom = new THREE.Mesh(new THREE.SphereGeometry(0.066, 16, 14), hatWhiteMat);
+hatPom.position.set(-0.12, 0.37, -0.04);
 santaGroup.add(hatPom);
 
 const scarfGroup = new THREE.Group();
-const scarfRing = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.08, 14, 28), hatRedMat);
+const scarfRing = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.072, 14, 28), hatRedMat);
 scarfRing.rotation.x = Math.PI * 0.5;
 scarfRing.position.set(0, -0.04, 0.02);
 scarfGroup.add(scarfRing);
-const scarfDrop = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.34, 0.05), hatRedMat);
-scarfDrop.position.set(0.18, -0.22, 0.28);
-scarfDrop.rotation.set(-0.24, 0, 0.16);
+const scarfDrop = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.30, 0.048), hatRedMat);
+scarfDrop.position.set(0.17, -0.20, 0.26);
+scarfDrop.rotation.set(-0.22, 0, 0.16);
 scarfGroup.add(scarfDrop);
 neckPivot.add(scarfGroup);
 faceAnchor.add(santaGroup);
 
 // Headphones
 const hpGroup = new THREE.Group();
-const hpBandMat = new THREE.MeshStandardMaterial({ color: 0x262932, roughness: 0.4, metalness: 0.5 });
-const hpCupMat = new THREE.MeshStandardMaterial({ color: 0x2e323d, roughness: 0.5 });
-const hpRgbMat = new THREE.MeshStandardMaterial({ color: 0x4ad9ff, emissive: 0x4ad9ff, emissiveIntensity: 0.8 });
+const hpBandMat = new THREE.MeshStandardMaterial({ color: 0x262932, roughness: 0.55, metalness: 0.25 });
+const hpCupMat = new THREE.MeshStandardMaterial({ color: 0x2e323d, roughness: 0.65 });
+const hpRgbMat = new THREE.MeshStandardMaterial({ color: 0x4ad9ff, emissive: 0x4ad9ff, emissiveIntensity: 0.75 });
 
 const archPts = [];
 for (let i = 0; i <= 20; i++) {
   const a = (i / 20) * Math.PI;
-  archPts.push(new THREE.Vector3(-Math.cos(a) * 0.58, 0.02 + Math.sin(a) * 0.46, 0));
+  archPts.push(new THREE.Vector3(-Math.cos(a) * 0.49, 0.02 + Math.sin(a) * 0.40, 0));
 }
 const hpArchCurve = new THREE.CatmullRomCurve3(archPts);
-const hpBand = new THREE.Mesh(new THREE.TubeGeometry(hpArchCurve, 24, 0.034, 10, false), hpBandMat);
+const hpBand = new THREE.Mesh(new THREE.TubeGeometry(hpArchCurve, 24, 0.032, 10, false), hpBandMat);
 hpGroup.add(hpBand);
 
-const cupGeo = new THREE.CylinderGeometry(0.140, 0.140, 0.095, 24);
+const cupGeo = new THREE.CylinderGeometry(0.125, 0.125, 0.085, 24);
 const cupL = new THREE.Mesh(cupGeo, hpCupMat);
 cupL.rotation.z = Math.PI * 0.5;
-cupL.position.set(-0.57, 0.01, 0.02);
+cupL.position.set(-0.48, 0.01, 0.02);
 hpGroup.add(cupL);
 const cupR = new THREE.Mesh(cupGeo, hpCupMat);
 cupR.rotation.z = Math.PI * 0.5;
-cupR.position.set(0.57, 0.01, 0.02);
+cupR.position.set(0.48, 0.01, 0.02);
 hpGroup.add(cupR);
 
-const ringGeo = new THREE.TorusGeometry(0.112, 0.016, 10, 24);
+const ringGeo = new THREE.TorusGeometry(0.098, 0.014, 10, 24);
 const rgbL = new THREE.Mesh(ringGeo, hpRgbMat);
 rgbL.rotation.y = Math.PI * 0.5;
-rgbL.position.set(-0.62, 0.01, 0.02);
+rgbL.position.set(-0.52, 0.01, 0.02);
 hpGroup.add(rgbL);
 const rgbR = new THREE.Mesh(ringGeo, hpRgbMat);
 rgbR.rotation.y = Math.PI * 0.5;
-rgbR.position.set(0.62, 0.01, 0.02);
+rgbR.position.set(0.52, 0.01, 0.02);
 hpGroup.add(rgbR);
 faceAnchor.add(hpGroup);
 
-// Desk & Peripherals
+// Desk & Peripherals (Mouse on LEFT, creamy keyboard centered-right — exact Instagram framing!)
 const deskGroup = new THREE.Group();
-deskGroup.position.set(0, -0.68, 0.44);
-deskGroup.rotation.x = 0.28;
+deskGroup.position.set(0, -0.82, 0.46);
+deskGroup.rotation.x = 0.26;
 scene.add(deskGroup);
 
 const kbGroup = new THREE.Group();
-kbGroup.position.set(-0.20, 0, 0);
+kbGroup.position.set(0.16, 0, 0);
 deskGroup.add(kbGroup);
 
 const kbChassis = new THREE.Mesh(
   new THREE.BoxGeometry(2.02, 0.11, 0.76),
-  new THREE.MeshStandardMaterial({ color: 0x1e2129, roughness: 0.55 })
+  new THREE.MeshStandardMaterial({ color: 0x202229, roughness: 0.72 })
 );
 kbChassis.receiveShadow = true;
 kbGroup.add(kbChassis);
@@ -852,9 +783,10 @@ for (let r = 0; r < 5; r++) {
     const isSpace = r === 4 && c === 3;
     const isAcc = (r === 0 && c === 0) || (r === 2 && c === cols - 1) || isSpace;
     const w = isSpace ? 0.56 : 0.125;
+    const baseHex = isAcc ? 0xf5a623 : 0xf5f1e8;
     const mat = new THREE.MeshStandardMaterial({
-      color: isAcc ? 0xf5a623 : 0x2d323e,
-      roughness: 0.45,
+      color: baseHex,
+      roughness: 0.65,
     });
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.055, 0.115), mat);
     let x = -0.88 + c * 0.148;
@@ -862,7 +794,7 @@ for (let r = 0; r < 5; r++) {
       x = c < 3 ? -0.88 + c * 0.148 : c === 3 ? -0.18 : 0.26 + (c - 4) * 0.148;
     }
     m.position.set(x, 0.072, -0.25 + r * 0.125);
-    m.userData = { isAcc, baseColor: isAcc ? 0xf5a623 : 0x2d323e };
+    m.userData = { isAcc, baseColor: baseHex };
     kbGroup.add(m);
     row.push(m);
   }
@@ -883,22 +815,22 @@ for (let i = 0; i < 9; i++) {
 }
 kbGroup.add(lightsGroup);
 
-// 3D Mouse
+// 3D Mouse (left side of keyboard, clean matte pebble with amber scroll wheel)
 const mouseGroup = new THREE.Group();
-mouseGroup.position.set(1.12, 0, 0.04);
+mouseGroup.position.set(-1.08, 0, 0.04);
 const mBody = new THREE.Mesh(
   new THREE.SphereGeometry(0.21, 20, 16),
-  new THREE.MeshStandardMaterial({ color: 0xf4f5f8, roughness: 0.35 })
+  new THREE.MeshStandardMaterial({ color: 0xf6f5f0, roughness: 0.72 })
 );
-mBody.scale.set(0.95, 0.52, 1.35);
+mBody.scale.set(0.95, 0.52, 1.32);
 mBody.position.y = 0.05;
 mouseGroup.add(mBody);
 const mWheel = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.04, 0.04, 0.035, 14),
-  new THREE.MeshStandardMaterial({ color: 0x1c2028 })
+  new THREE.CylinderGeometry(0.036, 0.036, 0.032, 14),
+  new THREE.MeshStandardMaterial({ color: 0xeb9e38, roughness: 0.6 })
 );
 mWheel.rotation.z = Math.PI * 0.5;
-mWheel.position.set(0, 0.135, -0.09);
+mWheel.position.set(0, 0.132, -0.09);
 mouseGroup.add(mWheel);
 deskGroup.add(mouseGroup);
 
@@ -1035,16 +967,10 @@ function applyCoatTo3DCat(coat) {
   bellyMesh.visible = (coat.pattern === 'tuxedo');
   matMuzzle.color.set(coat.pattern === 'pointed' ? coat.accent : coat.pattern === 'tuxedo' ? coat.belly : coat.fur);
   matLid.color.set(coat.pattern === 'pointed' ? coat.accent : coat.fur);
-  matIris.map = makeIrisTexture(coat.eye);
-  matIris.color.set('#ffffff');
-  matIris.emissive.set(coat.eye);
-  matIris.emissiveIntensity = 0.18;
-  matIris.needsUpdate = true;
+  matIris.color.set(coat.eye);
+  noseMesh.visible = (coat.id !== 'black' && coat.id !== 'paws' && coat.id !== 'tuxedo');
   const darkCat = coat.id === 'black' || coat.id === 'paws' || coat.id === 'tuxedo' || coat.pattern === 'pointed';
-  matMouth.color.set(darkCat ? '#f08fa4' : '#32262c');
   matHappyArc.color.set(darkCat ? '#ffe885' : '#241e22');
-  matHappyArc.emissive.set(darkCat ? '#ffe885' : '#000000');
-  matHappyArc.emissiveIntensity = darkCat ? 0.35 : 0;
   const limbMat = coat.pattern === 'pointed' ? matEarAccent : matFur;
   tailGeos.forEach((g) => {
     g.material = limbMat;
@@ -1089,6 +1015,7 @@ function spawnKey(label) {
     state.leftPaw = 1.0;
     state.targetLeftNorm = norm;
     state.targetLeftRow = r;
+    state.lastLeftType = now;
   } else {
     state.rightPaw = 1.0;
     state.targetRightNorm = norm;
@@ -1180,8 +1107,10 @@ window.addEventListener('mousemove', (e) => {
 });
 
 window.addEventListener('mousedown', () => {
-  state.lastActivity = performance.now();
-  state.rightPaw = 1.0;
+  const now = performance.now();
+  state.lastActivity = now;
+  state.lastMouseAct = now;
+  state.leftPaw = 0.7;
 });
 
 window.addEventListener('keydown', (e) => {
@@ -1244,8 +1173,17 @@ function animate(now) {
   state.leftRow += (state.targetLeftRow - state.leftRow) * reachLerp;
   state.rightPawNorm += (state.targetRightNorm - state.rightPawNorm) * reachLerp;
   state.rightRow += (state.targetRightRow - state.rightRow) * reachLerp;
-  const wantRightKeys = (now - state.lastRightType < 750) ? 1 : 0;
+  const wantRightKeys = (now - state.lastRightType < 850) ? 1 : 0;
   state.rightOnKeys += (wantRightKeys - state.rightOnKeys) * Math.min(1, dt * 14);
+  const recLeftKey = (now - state.lastLeftType) < 1150;
+  const recRightKey = (now - state.lastRightType) < 1150;
+  const recMouse = (now - state.lastMouseAct) < 1250;
+  const wantLeftMouse = (state.desk === 'keyboardMouse' && recMouse && !recLeftKey) ? 1 : 0;
+  state.leftOnMouse += (wantLeftMouse - state.leftOnMouse) * Math.min(1, dt * 12);
+  const wantExtL = (state.desk === 'gamepad' || state.desk === 'tablet' || recLeftKey || (state.desk === 'keyboardMouse' && recMouse)) ? 1 : 0;
+  const wantExtR = (state.desk === 'gamepad' || state.desk === 'tablet' || recRightKey) ? 1 : 0;
+  state.leftArmExtend += (wantExtL - state.leftArmExtend) * Math.min(1, dt * 11);
+  state.rightArmExtend += (wantExtR - state.rightArmExtend) * Math.min(1, dt * 11);
 
   state.eyeX += (state.targetEyeX - state.eyeX) * Math.min(1, dt * 12);
   state.eyeY += (state.targetEyeY - state.eyeY) * Math.min(1, dt * 12);
@@ -1318,41 +1256,48 @@ function animate(now) {
   const pDil = (purring || tapImp > 0.1) ? 1.24 : 0.88;
   [eyeL, eyeR].forEach((eye) => {
     eye.pupilGroup.position.set(ex, ey, 0);
-    eye.pupil.scale.set(0.66 * pDil, 1.16 * Math.min(pDil, 1.08), 0.30);
+    eye.pupil.scale.set(0.52 * pDil, 1.18 * Math.min(pDil, 1.06), 0.28);
     eye.lid.visible = closed;
-    eye.rim.visible = !closed;
     eye.happyArc.visible = purring && !state.passwordMode;
   });
 
   // Live 2-Bone Bezier IK Limbs reaching exact keys, mouse & stylus
-  const shOffX = reachBias * 0.14;
-  const shFwdZ = leanFwd * 0.08;
-  const shL = new THREE.Vector3(-0.23 + shOffX, -0.14 - reachBias * 0.03, 0.12 + shFwdZ);
-  const shR = new THREE.Vector3(0.23 + shOffX, -0.14 + reachBias * 0.03, 0.12 + shFwdZ);
+  const shOffX = reachBias * 0.10;
+  const shFwdZ = leanFwd * 0.06;
+  const shL = new THREE.Vector3(-0.21 + shOffX, 0.06 - reachBias * 0.02, 0.14 + shFwdZ);
+  const shR = new THREE.Vector3(0.21 + shOffX, 0.06 + reachBias * 0.02, 0.14 + shFwdZ);
+  const restL = new THREE.Vector3(-0.14 + shOffX, -0.24, 0.36);
+  const restR = new THREE.Vector3(0.14 + shOffX, -0.24, 0.36);
+  const extL = state.leftArmExtend;
+  const extR = state.rightArmExtend;
   let tgtL, tgtR;
+  let pitchL = 0.20, pitchR = 0.20, rollL = 0.06, rollR = -0.06;
   if (state.desk === 'gamepad') {
     tgtL = deskToCat(-0.42, 0.16 - state.leftPaw * 0.04, 0.18);
     tgtR = deskToCat(0.42, 0.16 - state.rightPaw * 0.04, 0.18);
   } else if (state.desk === 'tablet') {
-    tgtL = deskToCat(-0.56, 0.10 + Math.sin(state.leftPaw * Math.PI) * 0.08 - state.leftPaw * 0.02, 0.02);
-    tgtR = deskToCat(0.08 + state.eyeX * 0.38, 0.14 - state.rightPaw * 0.03, state.eyeY * 0.22);
+    tgtL = restL.clone().lerp(deskToCat(-0.56, 0.10 + Math.sin(state.leftPaw * Math.PI) * 0.08 - state.leftPaw * 0.02, 0.02), Math.max(extL, 0.72));
+    tgtR = restR.clone().lerp(deskToCat(0.08 + state.eyeX * 0.38, 0.14 - state.rightPaw * 0.03, state.eyeY * 0.22), Math.max(extR, 0.85));
   } else {
-    const lx = -0.20 + (state.leftPawNorm - 0.5) * 1.84;
-    const lz = -0.20 + (state.leftRow / 4) * 0.44;
-    const ly = 0.14 + Math.sin(state.leftPaw * Math.PI) * 0.12 - state.leftPaw * 0.03;
-    tgtL = deskToCat(lx, ly, lz);
+    const lxK = 0.16 + (state.leftPawNorm - 0.5) * 1.80;
+    const lzK = -0.20 + (state.leftRow / 4) * 0.42;
+    const lyK = 0.13 + Math.sin(state.leftPaw * Math.PI) * 0.10 - state.leftPaw * 0.03;
+    const lKey = deskToCat(lxK, lyK, lzK);
+    const lMouse = deskToCat(-1.08, 0.15 - state.leftPaw * 0.02, 0.02 + state.eyeY * 0.04);
+    tgtL = restL.clone().lerp(lKey.lerp(lMouse, state.leftOnMouse), extL);
 
-    const rk = state.rightOnKeys;
-    const rxK = -0.20 + (state.rightPawNorm - 0.5) * 1.84;
-    const rzK = -0.20 + (state.rightRow / 4) * 0.44;
-    const ryK = 0.14 + Math.sin(state.rightPaw * Math.PI) * 0.12 - state.rightPaw * 0.03;
-    const rKey = deskToCat(rxK, ryK, rzK);
-    const rMouse = deskToCat(1.12, 0.17 - state.rightPaw * 0.03, 0.02 + state.eyeY * 0.04);
-    tgtR = rMouse.lerp(rKey, rk);
-    tgtR.y += Math.sin(rk * Math.PI) * 0.18;
+    const rxK = 0.16 + (state.rightPawNorm - 0.5) * 1.80;
+    const rzK = -0.20 + (state.rightRow / 4) * 0.42;
+    const ryK = 0.13 + Math.sin(state.rightPaw * Math.PI) * 0.10 - state.rightPaw * 0.03;
+    tgtR = restR.clone().lerp(deskToCat(rxK, ryK, rzK), extR);
+
+    pitchL = 0.46 * (1 - extL) + 0.18 * extL;
+    pitchR = 0.46 * (1 - extR) + 0.18 * extR;
+    rollL = 0.34 * (1 - extL) + 0.05 * extL;
+    rollR = -0.34 * (1 - extR) - 0.05 * extR;
   }
-  updateArmIK(armL, shL, tgtL, new THREE.Vector3(-0.56, -0.22, -0.82), 0.24, 0.06);
-  updateArmIK(armR, shR, tgtR, new THREE.Vector3(0.56, -0.22, -0.82), 0.24, -0.06);
+  updateArmIK(armL, shL, tgtL, new THREE.Vector3(-0.24, -0.22, -0.88), pitchL, rollL);
+  updateArmIK(armR, shR, tgtR, new THREE.Vector3(0.24, -0.22, -0.88), pitchR, rollR);
 
   // Keyboard active keys & RGB headphones
   state.activeKeys.forEach((k) => { k.age += dt; });

@@ -149,6 +149,16 @@ struct DeskPawTestRunner {
         engine.registerKeyDown(keyCode: 35, characters: "p", prefs: prefs, now: 152.0, secureInput: true)
         expect(engine.mood == .passwordShut && engine.floatingKeycaps.count == countBeforeSecure, "secure input locks letters and shuts eyes")
 
-        print("ALL DESKPAW UNIT TESTS PASSED (13/13 suites)")
+        // 14. Chest-tucked rest & left-mouse IK transitions
+        engine.registerKeyDown(keyCode: 12, characters: "q", prefs: prefs, now: 160.0, secureInput: false)
+        for _ in 0..<8 { engine.advance(dt: 0.08, prefs: prefs, now: 160.4, secureInput: false) }
+        expect(engine.leftArmExtend > 0.6, "left arm extends onto keyboard during typing")
+        engine.registerMouseClick(prefs: prefs, now: 162.0)
+        for _ in 0..<8 { engine.advance(dt: 0.08, prefs: prefs, now: 162.3, secureInput: false) }
+        expect(engine.leftPawOnMouse > 0.6 && engine.leftArmExtend > 0.6, "mouse click reaches left-side mouse")
+        for _ in 0..<12 { engine.advance(dt: 0.08, prefs: prefs, now: 165.0, secureInput: false) }
+        expect(engine.leftArmExtend < 0.1 && engine.rightArmExtend < 0.1, "idle returns both forelegs to chest-tucked rest")
+
+        print("ALL DESKPAW UNIT TESTS PASSED (14/14 suites)")
     }
 }

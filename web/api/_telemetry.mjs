@@ -15,7 +15,7 @@ export function deferTask(promise) {
   } catch (_) {}
 }
 
-export const LATEST_VERSION = '1.0.0';
+export const LATEST_VERSION = '1.1.0';
 export const GITHUB_REPO = 'LookForExcuses/deskpaw';
 export const GITHUB_LATEST_ZIP = `https://github.com/${GITHUB_REPO}/releases/latest/download/DeskPaw-${LATEST_VERSION}.zip`;
 export const CDN_FALLBACK_ZIP = `https://deskpaw.vercel.app/downloads/DeskPaw-${LATEST_VERSION}.zip`;

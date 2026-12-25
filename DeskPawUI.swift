@@ -35,7 +35,7 @@ public struct DeskPawPopoverView: View {
     }
 
     private var popoverHeight: CGFloat {
-        hasGlobalKeyPermission ? 424 : 468
+        hasGlobalKeyPermission ? 464 : 512
     }
 
     public var body: some View {

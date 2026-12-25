@@ -212,7 +212,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     private func rebuildPopoverContent() {
         let trusted = AXIsProcessTrusted()
-        let h: CGFloat = trusted ? 424 : 468
+        let h: CGFloat = trusted ? 464 : 512
         let view = DeskPawPopoverView(
             prefs: prefs,
             engine: engine,
@@ -250,7 +250,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             popover.performClose(nil)
         } else {
             let trusted = AXIsProcessTrusted()
-            let targetSize = NSSize(width: 336, height: trusted ? 424 : 468)
+            let targetSize = NSSize(width: 336, height: trusted ? 464 : 512)
             if abs(popover.contentSize.height - targetSize.height) > 1 {
                 rebuildPopoverContent()
             }

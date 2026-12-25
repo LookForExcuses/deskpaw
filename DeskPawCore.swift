@@ -149,9 +149,9 @@ public enum CoatPreset: String, CaseIterable, Codable, Identifiable, Sendable {
                 accent: RGBAColor(hex: "#1E2026"),
                 belly: RGBAColor(hex: "#16181C"),
                 pawTip: RGBAColor(hex: "#121316"),
-                earInner: RGBAColor(hex: "#3B2830"),
-                eye: RGBAColor(hex: "#9FE848"),
-                rimHighlight: RGBAColor(hex: "#8E94A2"),
+                earInner: RGBAColor(hex: "#262025"),
+                eye: RGBAColor(hex: "#F2BE46"),
+                rimHighlight: RGBAColor(hex: "#3E424C"),
                 pattern: .solid
             )
         case .blackWhitePaws:
@@ -942,6 +942,9 @@ public final class DeskPawStateEngine: ObservableObject {
     @Published public private(set) var rightPawTargetNorm: Double = 0.72
     @Published public private(set) var rightPawRow: Double = 2.0
     @Published public private(set) var rightPawOnKeyboard: Double = 0.0 // 0 = mouse, 1 = keyboard
+    @Published public private(set) var leftArmExtend: Double = 0.0      // 0 = tucked at chest, 1 = reaching
+    @Published public private(set) var rightArmExtend: Double = 0.0     // 0 = tucked at chest, 1 = reaching
+    @Published public private(set) var leftPawOnMouse: Double = 0.0     // 0 = keyboard, 1 = mouse (left of kb)
     @Published public private(set) var mouseScrollDelta: Double = 0
     @Published public private(set) var headBob: Double = 0
     @Published public private(set) var headTilt: Double = 0
@@ -965,6 +968,7 @@ public final class DeskPawStateEngine: ObservableObject {
     private var targetLeftRow: Double = 2.0
     private var targetRightX: Double = 0.72
     private var targetRightRow: Double = 2.0
+    private var lastLeftTypeTime: TimeInterval = -10
     private var lastRightTypeTime: TimeInterval = -10
     private var lastActivityTime: TimeInterval = 0
     private var lastTypingTime: TimeInterval = -10
@@ -1018,6 +1022,7 @@ public final class DeskPawStateEngine: ObservableObject {
             targetLeftRow = rowD
             leftPawTargetNorm = normCol
             leftPawRow = rowD
+            lastLeftTypeTime = now
             leftPawDown = 1.0
             rightPawDown = max(0, rightPawDown)
         } else {
@@ -1163,8 +1168,20 @@ public final class DeskPawStateEngine: ObservableObject {
         leftPawRow += (targetLeftRow - leftPawRow) * reachLerp
         rightPawTargetNorm += (targetRightX - rightPawTargetNorm) * reachLerp
         rightPawRow += (targetRightRow - rightPawRow) * reachLerp
-        let wantRightOnKeys: Double = (prefs.deskSetup == .keyboardOnly || prefs.deskSetup == .catOnly || (now - lastRightTypeTime < 0.75)) ? 1.0 : 0.0
+        let wantRightOnKeys: Double = (prefs.deskSetup == .keyboardOnly || prefs.deskSetup == .catOnly || (now - lastRightTypeTime < 0.85)) ? 1.0 : 0.0
         rightPawOnKeyboard += (wantRightOnKeys - rightPawOnKeyboard) * min(1.0, clampedDt * 14.0)
+
+        let recentLeftKey = (now - lastLeftTypeTime) < 1.15
+        let recentRightKey = (now - lastRightTypeTime) < 1.15
+        let recentMouse = (now - lastMouseTime) < 1.25
+        let hasMouseSetup = (prefs.deskSetup == .compactKeyboardMouse || prefs.deskSetup == .fullNumpadMouse)
+        let wantLeftMouse: Double = (hasMouseSetup && recentMouse && !recentLeftKey) ? 1.0 : 0.0
+        leftPawOnMouse += (wantLeftMouse - leftPawOnMouse) * min(1.0, clampedDt * 12.0)
+
+        let wantLeftExtend: Double = (prefs.deskSetup == .gamepad || prefs.deskSetup == .drawingTablet || recentLeftKey || (hasMouseSetup && recentMouse)) ? 1.0 : 0.0
+        let wantRightExtend: Double = (prefs.deskSetup == .gamepad || prefs.deskSetup == .drawingTablet || recentRightKey) ? 1.0 : 0.0
+        leftArmExtend += (wantLeftExtend - leftArmExtend) * min(1.0, clampedDt * 11.0)
+        rightArmExtend += (wantRightExtend - rightArmExtend) * min(1.0, clampedDt * 11.0)
 
         // Decay paws & scroll
         leftPawDown = max(0, leftPawDown - clampedDt * 6.5)

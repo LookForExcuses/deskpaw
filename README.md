@@ -5,7 +5,7 @@
 <h1 align="center">DeskPaw for macOS</h1>
 
 <p align="center">
-  <a href="https://github.com/LookForExcuses/deskpaw/releases/latest"><img src="https://img.shields.io/badge/release-v1.0.0-F5A623?style=flat-square&labelColor=0D1117" alt="Release v1.0.0"></a>
+  <a href="https://github.com/LookForExcuses/deskpaw/releases/latest"><img src="https://img.shields.io/badge/release-v1.1.0-F5A623?style=flat-square&labelColor=0D1117" alt="Release v1.1.0"></a>
   <a href="https://deskpaw.vercel.app"><img src="https://img.shields.io/badge/website-deskpaw.vercel.app-9FE848?style=flat-square&labelColor=0D1117" alt="Website"></a>
   <img src="https://img.shields.io/badge/macOS-13.0%2B-94A3B8?style=flat-square&labelColor=0D1117" alt="macOS 13+">
   <img src="https://img.shields.io/badge/arch-Apple_Silicon_%26_Intel-94A3B8?style=flat-square&labelColor=0D1117" alt="Universal Binary">
@@ -57,7 +57,7 @@ curl -fsSL https://raw.githubusercontent.com/LookForExcuses/deskpaw/main/install
 
 ### Way 2: Manual `.zip` download (macOS Sequoia & Tahoe Gatekeeper guide)
 
-1. Download `DeskPaw-1.0.0.zip` from [deskpaw.vercel.app](https://deskpaw.vercel.app) or [GitHub Releases](https://github.com/LookForExcuses/deskpaw/releases/latest).
+1. Download `DeskPaw-1.1.0.zip` from [deskpaw.vercel.app](https://deskpaw.vercel.app) or [GitHub Releases](https://github.com/LookForExcuses/deskpaw/releases/latest).
 2. Unzip and move `DeskPaw.app` into `/Applications`.
 3. In **macOS 15 Sequoia / macOS 26+ Tahoe**, if macOS shows *"“DeskPaw” Not Opened"*, click **Done**, open **System Settings → Privacy & Security**, and click **Open Anyway**, or run:
    ```sh
@@ -95,8 +95,8 @@ curl -fsSL https://raw.githubusercontent.com/LookForExcuses/deskpaw/main/install
 # Run unit tests (11 suites covering preferences, 3D camera, coats, key mapper, state engine, secure input guard) and JS checks
 ./scripts/test.sh
 
-# Build universal binary (dist/DeskPaw.app + dist/DeskPaw-1.0.0.zip)
-sh scripts/build.sh 1.0.0
+# Build universal binary (dist/DeskPaw.app + dist/DeskPaw-1.1.0.zip)
+sh scripts/build.sh 1.1.0
 ```
 
 ## License

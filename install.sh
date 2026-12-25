@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs the latest DeskPaw universal macOS build into /Applications (or ~/Applications) and launches it.
 set -e
-VER="1.0.0"
+VER="1.1.0"
 GH_ZIP="https://github.com/LookForExcuses/deskpaw/releases/latest/download/DeskPaw-${VER}.zip"
 CDN_URL="https://deskpaw.vercel.app/downloads/DeskPaw-${VER}.zip"
 REPO="LookForExcuses/deskpaw"

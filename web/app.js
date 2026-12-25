@@ -323,7 +323,8 @@ neckPivot.position.set(0, 0.36, 0.04);
 torsoPivot.add(neckPivot);
 
 const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.58, 40, 32), matHead);
-headMesh.scale.set(1.22, 0.90, 0.95);
+// Note: rotation.y = -PI/2 swaps local X and Z, so local Z becomes world X (width 1.22) and local X becomes world Z (depth 0.95)
+headMesh.scale.set(0.95, 0.90, 1.22);
 headMesh.position.set(0, 0.16, 0.02);
 headMesh.rotation.y = -Math.PI * 0.5;
 headMesh.castShadow = true;
@@ -367,13 +368,13 @@ const earR = makeEar(0.36, -0.28);
 const noseMesh = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.055, 3), matEarInner);
 noseMesh.rotation.set(Math.PI, Math.PI, 0);
 noseMesh.scale.set(1.15, 0.85, 0.65);
-noseMesh.position.set(0, -0.028, 0.592);
+noseMesh.position.set(0, -0.028, 0.568);
 faceAnchor.add(noseMesh);
 
 [-1, 1].forEach((side) => {
   const sm = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.011, 8, 16, Math.PI), matMouth);
   sm.rotation.z = Math.PI;
-  sm.position.set(side * 0.047, -0.072, 0.578);
+  sm.position.set(side * 0.047, -0.072, 0.556);
   faceAnchor.add(sm);
 });
 
@@ -391,7 +392,7 @@ const whiskerMat = new THREE.MeshToonMaterial({ color: 0xe6e8ee, gradientMap: to
 const eyeRimMat = new THREE.MeshBasicMaterial({ color: 0x101217 });
 function makeEye(xPos) {
   const pivot = new THREE.Group();
-  pivot.position.set(xPos, 0.03, 0.518);
+  pivot.position.set(xPos, 0.03, 0.495);
   faceAnchor.add(pivot);
 
   const rim = new THREE.Mesh(new THREE.TorusGeometry(0.142, 0.014, 10, 26), eyeRimMat);

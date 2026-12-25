@@ -1039,8 +1039,8 @@ private final class DeskPaw3DCoordinator {
     private let rightEyeRim = SCNNode()
 
     // Flexible Arms & 2-Bone Analytical IK Joints
-    private let upperArmLen: Float = 0.44
-    private let forearmLen: Float = 0.48
+    private let upperArmLen: Float = 0.50
+    private let forearmLen: Float = 0.52
 
     private let leftShoulderPivot = SCNNode()
     private let leftUpperArmNode = SCNNode()
@@ -1303,7 +1303,7 @@ private final class DeskPaw3DCoordinator {
         tailRootJoint.addChildNode(tailMeshNode)
         tailGeometryNodes.append(tailMeshNode)
 
-        tailCharmRoot.position = SCNVector3(0.56, 0.42, -0.02)
+        tailCharmRoot.position = SCNVector3(0.61, 0.45, -0.02)
         tailRootJoint.addChildNode(tailCharmRoot)
 
         // Seamless Neck + Rounded Feline Head
@@ -1595,24 +1595,24 @@ private final class DeskPaw3DCoordinator {
         neckPivot.addChildNode(scarfGroup)
         let scarfMat = Cat3DMaterials.mattePlastic(NSColor(calibratedRed: 0.85, green: 0.14, blue: 0.20, alpha: 1))
         let stripeMat = Cat3DMaterials.mattePlastic(NSColor(calibratedRed: 0.98, green: 0.96, blue: 0.92, alpha: 1))
-        let sTor = SCNTorus(ringRadius: 0.25, pipeRadius: 0.072)
+        let sTor = SCNTorus(ringRadius: 0.28, pipeRadius: 0.076)
         sTor.firstMaterial = scarfMat
         scarfRing.geometry = sTor
-        scarfRing.position = SCNVector3(0, -0.04, 0.02)
-        scarfRing.scale = SCNVector3(1.04, 1.0, 0.96)
+        scarfRing.position = SCNVector3(0, -0.095, 0.03)
+        scarfRing.scale = SCNVector3(1.10, 1.0, 1.04)
         scarfGroup.addChildNode(scarfRing)
 
-        let tailBox = SCNBox(width: 0.11, height: 0.30, length: 0.050, chamferRadius: 0.020)
+        let tailBox = SCNBox(width: 0.11, height: 0.28, length: 0.050, chamferRadius: 0.020)
         tailBox.firstMaterial = scarfMat
         scarfTail1.geometry = tailBox
-        scarfTail1.position = SCNVector3(0.17, -0.20, 0.26)
+        scarfTail1.position = SCNVector3(0.17, -0.23, 0.31)
         scarfTail1.eulerAngles = SCNVector3(-0.22, 0, 0.16)
         scarfGroup.addChildNode(scarfTail1)
 
-        let tailBox2 = SCNBox(width: 0.10, height: 0.24, length: 0.045, chamferRadius: 0.018)
+        let tailBox2 = SCNBox(width: 0.10, height: 0.22, length: 0.046, chamferRadius: 0.018)
         tailBox2.firstMaterial = stripeMat
         scarfTail2.geometry = tailBox2
-        scarfTail2.position = SCNVector3(0.09, -0.16, 0.29)
+        scarfTail2.position = SCNVector3(0.09, -0.19, 0.34)
         scarfTail2.eulerAngles = SCNVector3(-0.22, 0, -0.10)
         scarfGroup.addChildNode(scarfTail2)
 
@@ -1648,12 +1648,12 @@ private final class DeskPaw3DCoordinator {
         headNode.addChildNode(santaHatPivot)
         let hatRed = Cat3DMaterials.mattePlastic(NSColor(calibratedRed: 0.86, green: 0.18, blue: 0.20, alpha: 1))
         let hatWhite = Cat3DMaterials.mattePlastic(.white)
-        let brim = SCNTorus(ringRadius: 0.21, pipeRadius: 0.060)
+        let brim = SCNTorus(ringRadius: 0.24, pipeRadius: 0.062)
         brim.firstMaterial = hatWhite
         let brimNode = SCNNode(geometry: brim)
         santaHatPivot.addChildNode(brimNode)
 
-        let cone = SCNCone(topRadius: 0.028, bottomRadius: 0.19, height: 0.38)
+        let cone = SCNCone(topRadius: 0.028, bottomRadius: 0.21, height: 0.38)
         cone.firstMaterial = hatRed
         let coneNode = SCNNode(geometry: cone)
         coneNode.position = SCNVector3(-0.035, 0.18, -0.02)
@@ -2463,14 +2463,13 @@ private final class DeskPaw3DCoordinator {
         let lRow = Float(engine.leftPawRow)
         let rRow = Float(engine.rightPawRow)
 
-        let shOffsetX = Float(reachBias) * 0.10
-        let shForwardZ = Float(leanForward) * 0.06
-        let shL = SIMD3<Float>(-0.21 + shOffsetX, 0.06 - Float(reachBias) * 0.02, 0.14 + shForwardZ)
-        let shR = SIMD3<Float>(0.21 + shOffsetX, 0.06 + Float(reachBias) * 0.02, 0.14 + shForwardZ)
+        let shOffsetX = Float(reachBias) * 0.09
+        let shForwardZ = Float(leanForward) * 0.05
+        let shL = SIMD3<Float>(-0.25 + shOffsetX, 0.03 - Float(reachBias) * 0.02, 0.20 + shForwardZ)
+        let shR = SIMD3<Float>(0.25 + shOffsetX, 0.03 + Float(reachBias) * 0.02, 0.20 + shForwardZ)
 
-        // Cozy chest-tucked rest positions (exact LittleOne / Emily idle pose!)
-        let restL = SIMD3<Float>(-0.14 + shOffsetX, -0.24, 0.36)
-        let restR = SIMD3<Float>(0.14 + shOffsetX, -0.24, 0.36)
+        let restL = SIMD3<Float>(-0.15 + shOffsetX, -0.34, 0.40)
+        let restR = SIMD3<Float>(0.15 + shOffsetX, -0.34, 0.40)
 
         let extL = Float(engine.leftArmExtend)
         let extR = Float(engine.rightArmExtend)
@@ -2481,11 +2480,15 @@ private final class DeskPaw3DCoordinator {
         var pawPitchR: Float = 0.22
         var pawRollL: Float = 0.06
         var pawRollR: Float = -0.06
+        var poleL = mix(SIMD3<Float>(-0.20, -0.82, 0.26), SIMD3<Float>(-0.34, -0.18, -0.78), t: extL)
+        var poleR = mix(SIMD3<Float>(0.20, -0.82, 0.26), SIMD3<Float>(0.34, -0.18, -0.78), t: extR)
 
         if mood == .lifted {
             let sway = Float(sin(engine.breathePhase * 5.2) * 0.14)
-            targetL = shL + SIMD3<Float>(-0.14 + sway, -0.62, 0.18)
-            targetR = shR + SIMD3<Float>(0.14 - sway, -0.62, 0.18)
+            targetL = shL + SIMD3<Float>(-0.14 + sway, -0.64, 0.18)
+            targetR = shR + SIMD3<Float>(0.14 - sway, -0.64, 0.18)
+            poleL = SIMD3<Float>(-0.34, -0.18, -0.78)
+            poleR = SIMD3<Float>(0.34, -0.18, -0.78)
             pawPitchL = 0.68
             pawPitchR = 0.68
         } else if mood == .kneading {
@@ -2493,6 +2496,8 @@ private final class DeskPaw3DCoordinator {
             let kR = max(0, Float(sin(engine.kneadPhase + .pi)))
             targetL = deskToCat(SIMD3<Float>(kbOffsetX - 0.34, 0.12 + (1 - kL) * 0.10, 0.04))
             targetR = deskToCat(SIMD3<Float>(kbOffsetX + 0.34, 0.12 + (1 - kR) * 0.10, 0.04))
+            poleL = SIMD3<Float>(-0.34, -0.18, -0.78)
+            poleR = SIMD3<Float>(0.34, -0.18, -0.78)
         } else if setup == .gamepad {
             targetL = deskToCat(SIMD3<Float>(-0.42, 0.16 - lTap * 0.04, 0.18))
             targetR = deskToCat(SIMD3<Float>(0.42, 0.16 - rTap * 0.04, 0.18))
@@ -2503,6 +2508,8 @@ private final class DeskPaw3DCoordinator {
             let tabRight = SIMD3<Float>(penX, 0.14 - rTap * 0.03, penZ)
             targetL = mix(restL, deskToCat(tabLeft), t: max(extL, 0.72))
             targetR = mix(restR, deskToCat(tabRight), t: max(extR, 0.85))
+            poleL = SIMD3<Float>(-0.34, -0.18, -0.78)
+            poleR = SIMD3<Float>(0.34, -0.18, -0.78)
         } else if setup == .keyboardOnly || setup == .catOnly {
             let lxDesk = kbOffsetX + (lNorm - 0.5) * 1.80
             let lzDesk: Float = -0.20 + (lRow / 4.0) * 0.42
@@ -2524,9 +2531,9 @@ private final class DeskPaw3DCoordinator {
                 -0.20 + (lRow / 4.0) * 0.42
             )
             let lMouseDesk = SIMD3<Float>(
-                mouseOffsetX,
-                0.15 - rTap * 0.03 - lTap * 0.02,
-                0.02 + Float(engine.eyeOffsetY) * 0.04
+                mouseOffsetX + 0.06,
+                0.10 - rTap * 0.02 - lTap * 0.02,
+                0.01 + Float(engine.eyeOffsetY) * 0.04
             )
             let mFactor = Float(engine.leftPawOnMouse)
             let activeLeftDesk = mix(lKeyDesk, lMouseDesk, t: mFactor)
@@ -2551,7 +2558,7 @@ private final class DeskPaw3DCoordinator {
             wrist: leftWristPivot,
             shoulderPos: shL,
             targetPos: targetL,
-            poleHint: SIMD3<Float>(-0.24, -0.22, -0.88),
+            poleHint: poleL,
             pawPitch: pawPitchL,
             pawRoll: pawRollL
         )
@@ -2561,7 +2568,7 @@ private final class DeskPaw3DCoordinator {
             wrist: rightWristPivot,
             shoulderPos: shR,
             targetPos: targetR,
-            poleHint: SIMD3<Float>(0.24, -0.22, -0.88),
+            poleHint: poleR,
             pawPitch: pawPitchR,
             pawRoll: pawRollR
         )
@@ -2643,20 +2650,20 @@ private final class DeskPaw3DCoordinator {
         switch prefs.santaHat {
         case .none: break
         case .classic:
-            santaHatPivot.position = SCNVector3(0, 0.40, 0.03)
-            santaHatPivot.eulerAngles = SCNVector3(0.10, 0, -0.06)
+            santaHatPivot.position = SCNVector3(0, 0.34, 0.03)
+            santaHatPivot.eulerAngles = SCNVector3(0.08, 0, -0.06)
             santaHatPivot.scale = SCNVector3(1.0, 1.0, 1.0)
         case .miniLeft:
-            santaHatPivot.position = SCNVector3(-0.20, 0.38, 0.03)
-            santaHatPivot.eulerAngles = SCNVector3(0.10, 0, 0.32)
+            santaHatPivot.position = SCNVector3(-0.18, 0.33, 0.03)
+            santaHatPivot.eulerAngles = SCNVector3(0.08, 0, 0.32)
             santaHatPivot.scale = SCNVector3(0.66, 0.70, 0.66)
         case .miniRight:
-            santaHatPivot.position = SCNVector3(0.20, 0.38, 0.03)
-            santaHatPivot.eulerAngles = SCNVector3(0.10, 0, -0.32)
+            santaHatPivot.position = SCNVector3(0.18, 0.33, 0.03)
+            santaHatPivot.eulerAngles = SCNVector3(0.08, 0, -0.32)
             santaHatPivot.scale = SCNVector3(0.66, 0.70, 0.66)
         case .curved:
-            santaHatPivot.position = SCNVector3(0, 0.41, 0.03)
-            santaHatPivot.eulerAngles = SCNVector3(0.14, 0, 0.24)
+            santaHatPivot.position = SCNVector3(0, 0.35, 0.03)
+            santaHatPivot.eulerAngles = SCNVector3(0.12, 0, 0.24)
             santaHatPivot.scale = SCNVector3(0.96, 1.05, 0.96)
         }
         santaPomNode.position = SCNVector3(-0.12 + sin(engine.breathePhase * 3.0) * 0.02, 0.37, -0.04)

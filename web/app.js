@@ -631,7 +631,7 @@ const _tmpN2 = new THREE.Vector3();
 const _upRef = new THREE.Vector3(0, 0, 1);
 
 function updateArmIK(arm, shoulderPos, targetPos, poleHint, pawPitch, pawRoll) {
-  const l1 = 0.44, l2 = 0.48;
+  const l1 = 0.50, l2 = 0.52;
   _tmpD.subVectors(targetPos, shoulderPos);
   const rawDist = _tmpD.length();
   const dist = Math.min(Math.max(rawDist, 0.14), l1 + l2 - 0.015);
@@ -695,14 +695,14 @@ function deskToCat(dx, dy, dz) {
 
 // Accessories
 const santaGroup = new THREE.Group();
-santaGroup.position.set(0, 0.40, 0.03);
-santaGroup.rotation.set(0.10, 0, -0.06);
+santaGroup.position.set(0, 0.34, 0.03);
+santaGroup.rotation.set(0.08, 0, -0.06);
 const hatWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 });
 const hatRedMat = new THREE.MeshStandardMaterial({ color: 0xd92e33, roughness: 0.85 });
-const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.058, 14, 28), hatWhiteMat);
+const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.060, 14, 28), hatWhiteMat);
 hatBrim.rotation.x = Math.PI * 0.5;
 santaGroup.add(hatBrim);
-const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.38, 24), hatRedMat);
+const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.21, 0.38, 24), hatRedMat);
 hatCone.position.set(-0.035, 0.18, -0.02);
 hatCone.rotation.z = 0.24;
 santaGroup.add(hatCone);
@@ -711,12 +711,13 @@ hatPom.position.set(-0.12, 0.37, -0.04);
 santaGroup.add(hatPom);
 
 const scarfGroup = new THREE.Group();
-const scarfRing = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.072, 14, 28), hatRedMat);
+const scarfRing = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.076, 14, 28), hatRedMat);
 scarfRing.rotation.x = Math.PI * 0.5;
-scarfRing.position.set(0, -0.04, 0.02);
+scarfRing.scale.set(1.10, 1.04, 1.0);
+scarfRing.position.set(0, -0.095, 0.03);
 scarfGroup.add(scarfRing);
-const scarfDrop = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.30, 0.048), hatRedMat);
-scarfDrop.position.set(0.17, -0.20, 0.26);
+const scarfDrop = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.28, 0.048), hatRedMat);
+scarfDrop.position.set(0.17, -0.23, 0.31);
 scarfDrop.rotation.set(-0.22, 0, 0.16);
 scarfGroup.add(scarfDrop);
 neckPivot.add(scarfGroup);
@@ -1262,16 +1263,22 @@ function animate(now) {
   });
 
   // Live 2-Bone Bezier IK Limbs reaching exact keys, mouse & stylus
-  const shOffX = reachBias * 0.10;
-  const shFwdZ = leanFwd * 0.06;
-  const shL = new THREE.Vector3(-0.21 + shOffX, 0.06 - reachBias * 0.02, 0.14 + shFwdZ);
-  const shR = new THREE.Vector3(0.21 + shOffX, 0.06 + reachBias * 0.02, 0.14 + shFwdZ);
-  const restL = new THREE.Vector3(-0.14 + shOffX, -0.24, 0.36);
-  const restR = new THREE.Vector3(0.14 + shOffX, -0.24, 0.36);
+  const shOffX = reachBias * 0.09;
+  const shFwdZ = leanFwd * 0.05;
+  const shL = new THREE.Vector3(-0.25 + shOffX, 0.03 - reachBias * 0.02, 0.20 + shFwdZ);
+  const shR = new THREE.Vector3(0.25 + shOffX, 0.03 + reachBias * 0.02, 0.20 + shFwdZ);
+  const restL = new THREE.Vector3(-0.15 + shOffX, -0.34, 0.40);
+  const restR = new THREE.Vector3(0.15 + shOffX, -0.34, 0.40);
   const extL = state.leftArmExtend;
   const extR = state.rightArmExtend;
   let tgtL, tgtR;
   let pitchL = 0.20, pitchR = 0.20, rollL = 0.06, rollR = -0.06;
+  const poleRestL = new THREE.Vector3(-0.20, -0.82, 0.26);
+  const poleActL = new THREE.Vector3(-0.34, -0.18, -0.78);
+  const poleRestR = new THREE.Vector3(0.20, -0.82, 0.26);
+  const poleActR = new THREE.Vector3(0.34, -0.18, -0.78);
+  const poleL = poleRestL.lerp(poleActL, extL);
+  const poleR = poleRestR.lerp(poleActR, extR);
   if (state.desk === 'gamepad') {
     tgtL = deskToCat(-0.42, 0.16 - state.leftPaw * 0.04, 0.18);
     tgtR = deskToCat(0.42, 0.16 - state.rightPaw * 0.04, 0.18);
@@ -1283,7 +1290,7 @@ function animate(now) {
     const lzK = -0.20 + (state.leftRow / 4) * 0.42;
     const lyK = 0.13 + Math.sin(state.leftPaw * Math.PI) * 0.10 - state.leftPaw * 0.03;
     const lKey = deskToCat(lxK, lyK, lzK);
-    const lMouse = deskToCat(-1.08, 0.15 - state.leftPaw * 0.02, 0.02 + state.eyeY * 0.04);
+    const lMouse = deskToCat(-1.02, 0.10 - state.leftPaw * 0.02, 0.01 + state.eyeY * 0.04);
     tgtL = restL.clone().lerp(lKey.lerp(lMouse, state.leftOnMouse), extL);
 
     const rxK = 0.16 + (state.rightPawNorm - 0.5) * 1.80;
@@ -1296,8 +1303,8 @@ function animate(now) {
     rollL = 0.34 * (1 - extL) + 0.05 * extL;
     rollR = -0.34 * (1 - extR) - 0.05 * extR;
   }
-  updateArmIK(armL, shL, tgtL, new THREE.Vector3(-0.24, -0.22, -0.88), pitchL, rollL);
-  updateArmIK(armR, shR, tgtR, new THREE.Vector3(0.24, -0.22, -0.88), pitchR, rollR);
+  updateArmIK(armL, shL, tgtL, poleL, pitchL, rollL);
+  updateArmIK(armR, shR, tgtR, poleR, pitchR, rollR);
 
   // Keyboard active keys & RGB headphones
   state.activeKeys.forEach((k) => { k.age += dt; });

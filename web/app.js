@@ -1,8 +1,8 @@
 import * as THREE from './vendor/three.module.js';
 
 const COATS = [
-  { id: 'black', name: 'Уголёк', fur: '#131519', accent: '#23262e', belly: '#181a20', paw: '#131519', eye: '#9FE848', earInner: '#F48FB1', pattern: 'solid' },
-  { id: 'paws', name: 'Носочки', fur: '#15171c', accent: '#242730', belly: '#1a1c22', paw: '#F6F5F0', eye: '#F5BD38', earInner: '#F48FB1', pattern: 'solid' },
+  { id: 'black', name: 'Уголёк', fur: '#1e2129', accent: '#2c303b', belly: '#232630', paw: '#1e2129', eye: '#9FE848', earInner: '#F48FB1', pattern: 'solid' },
+  { id: 'paws', name: 'Носочки', fur: '#20232c', accent: '#2f3440', belly: '#252933', paw: '#F6F5F0', eye: '#F5BD38', earInner: '#F48FB1', pattern: 'solid' },
   { id: 'tuxedo', name: 'Смокинг', fur: '#16181e', accent: '#252831', belly: '#F5F4EE', paw: '#F5F4EE', eye: '#6CE06E', earInner: '#F48FB1', pattern: 'tuxedo' },
   { id: 'siamese', name: 'Сиамский', fur: '#EFE5D2', accent: '#4C372B', belly: '#F7F0E2', paw: '#473328', eye: '#58B9FF', earInner: '#E59CA4', pattern: 'pointed' },
   { id: 'flame', name: 'Огненный', fur: '#FAF3E8', accent: '#E8843C', belly: '#FFFBF4', paw: '#EE944E', eye: '#63C5FF', earInner: '#F7AF9D', pattern: 'pointed' },
@@ -167,15 +167,19 @@ keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(1024, 1024);
 scene.add(keyLight);
 
-const fillLight = new THREE.DirectionalLight(0xbcd8ff, 1.0);
-fillLight.position.set(3.2, 1.4, 3.2);
+const fillLight = new THREE.DirectionalLight(0xc2dcff, 1.25);
+fillLight.position.set(3.2, 1.4, 3.6);
 scene.add(fillLight);
 
-const rimLight = new THREE.DirectionalLight(0xd8e8ff, 1.6);
-rimLight.position.set(0.3, 2.6, -4.5);
+const rimLight = new THREE.DirectionalLight(0xe4eeff, 2.2);
+rimLight.position.set(0.2, 2.8, -4.2);
 scene.add(rimLight);
 
-scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+const backBottomRim = new THREE.DirectionalLight(0x9fb8e8, 1.1);
+backBottomRim.position.set(-2.5, -0.5, -3.5);
+scene.add(backBottomRim);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.92));
 
 // Materials
 function makeCoatTextures(coat) {
@@ -356,20 +360,20 @@ const earR = makeEar(0.36, -0.28);
 [-0.068, 0.068].forEach((mx) => {
   const mz = new THREE.Mesh(new THREE.SphereGeometry(0.078, 18, 14), matMuzzle);
   mz.scale.set(1.10, 0.72, 0.42);
-  mz.position.set(mx, -0.092, 0.515);
+  mz.position.set(mx, -0.092, 0.538);
   faceAnchor.add(mz);
 });
 
 const noseMesh = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.055, 3), matEarInner);
 noseMesh.rotation.set(Math.PI, Math.PI, 0);
 noseMesh.scale.set(1.15, 0.85, 0.65);
-noseMesh.position.set(0, -0.030, 0.576);
+noseMesh.position.set(0, -0.028, 0.592);
 faceAnchor.add(noseMesh);
 
 [-1, 1].forEach((side) => {
   const sm = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.011, 8, 16, Math.PI), matMouth);
   sm.rotation.z = Math.PI;
-  sm.position.set(side * 0.047, -0.074, 0.562);
+  sm.position.set(side * 0.047, -0.072, 0.578);
   faceAnchor.add(sm);
 });
 
@@ -387,7 +391,7 @@ const whiskerMat = new THREE.MeshToonMaterial({ color: 0xe6e8ee, gradientMap: to
 const eyeRimMat = new THREE.MeshBasicMaterial({ color: 0x101217 });
 function makeEye(xPos) {
   const pivot = new THREE.Group();
-  pivot.position.set(xPos, 0.03, 0.475);
+  pivot.position.set(xPos, 0.03, 0.518);
   faceAnchor.add(pivot);
 
   const rim = new THREE.Mesh(new THREE.TorusGeometry(0.142, 0.014, 10, 26), eyeRimMat);

@@ -133,6 +133,22 @@ struct DeskPawTestRunner {
         prefs.isSoundEnabled = true
         expect(prefs.effectiveKeySound == .thock, "unmuting restores previous preset")
 
-        print("ALL DESKPAW UNIT TESTS PASSED (12/12 suites)")
+        // 13. Two-handed IK routing & password privacy isolation
+        prefs.deskSetup = .compactKeyboardMouse
+        engine.registerKeyDown(keyCode: 12, characters: "q", prefs: prefs, now: 150.0, secureInput: false)
+        expect(engine.leftPawTargetNorm < 0.35 && engine.leftPawDown > 0.9, "left key routes to left paw")
+        engine.registerKeyDown(keyCode: 35, characters: "p", prefs: prefs, now: 150.2, secureInput: false)
+        expect(engine.rightPawTargetNorm > 0.65 && engine.rightPawDown > 0.9, "right key routes to right paw")
+        engine.advance(dt: 0.1, prefs: prefs, now: 150.3, secureInput: false)
+        expect(engine.rightPawOnKeyboard > 0.5, "right paw hops onto keyboard when typing right keys")
+        engine.registerMouseClick(prefs: prefs, now: 150.4)
+        for _ in 0..<10 { engine.advance(dt: 0.08, prefs: prefs, now: 151.0, secureInput: false) }
+        expect(engine.rightPawOnKeyboard < 0.1, "mouse click returns right paw back to mouse")
+
+        let countBeforeSecure = engine.floatingKeycaps.count
+        engine.registerKeyDown(keyCode: 35, characters: "p", prefs: prefs, now: 152.0, secureInput: true)
+        expect(engine.mood == .passwordShut && engine.floatingKeycaps.count == countBeforeSecure, "secure input locks letters and shuts eyes")
+
+        print("ALL DESKPAW UNIT TESTS PASSED (13/13 suites)")
     }
 }

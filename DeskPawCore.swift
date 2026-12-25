@@ -937,7 +937,11 @@ public final class DeskPawStateEngine: ObservableObject {
     @Published public private(set) var blinkAmount: Double = 0 // 0 = open, 1 = closed
     @Published public private(set) var leftPawDown: Double = 0 // 0..1 tap depth
     @Published public private(set) var rightPawDown: Double = 0
-    @Published public private(set) var leftPawTargetNorm: Double = 0.5 // 0..1 across keyboard
+    @Published public private(set) var leftPawTargetNorm: Double = 0.28 // 0..1 across keyboard
+    @Published public private(set) var leftPawRow: Double = 2.0 // 0..4 row
+    @Published public private(set) var rightPawTargetNorm: Double = 0.72
+    @Published public private(set) var rightPawRow: Double = 2.0
+    @Published public private(set) var rightPawOnKeyboard: Double = 0.0 // 0 = mouse, 1 = keyboard
     @Published public private(set) var mouseScrollDelta: Double = 0
     @Published public private(set) var headBob: Double = 0
     @Published public private(set) var headTilt: Double = 0
@@ -957,6 +961,11 @@ public final class DeskPawStateEngine: ObservableObject {
 
     private var targetEyeX: Double = 0
     private var targetEyeY: Double = 0
+    private var targetLeftX: Double = 0.28
+    private var targetLeftRow: Double = 2.0
+    private var targetRightX: Double = 0.72
+    private var targetRightRow: Double = 2.0
+    private var lastRightTypeTime: TimeInterval = -10
     private var lastActivityTime: TimeInterval = 0
     private var lastTypingTime: TimeInterval = -10
     private var lastMouseTime: TimeInterval = -10
@@ -992,26 +1001,34 @@ public final class DeskPawStateEngine: ObservableObject {
         lastActivityTime = now
         lastTypingTime = now
 
-        // Animate paw regardless of privacy mode, never expose letters during secure input or privacy mode
-        pawAlternate.toggle()
-        if prefs.deskSetup == .keyboardOnly || prefs.deskSetup == .catOnly {
-            if pawAlternate {
-                leftPawDown = 1.0
-            } else {
-                rightPawDown = 1.0
-            }
-        } else {
-            leftPawDown = 1.0
-        }
-
         if secure {
+            pawAlternate.toggle()
+            if pawAlternate { leftPawDown = 1.0 } else { rightPawDown = 1.0 }
             mood = .passwordShut
             return
         }
 
         let placement = KeyboardMapper.placement(for: keyCode, characters: characters)
-        let normCol = min(max(placement.col / 14.2, 0.08), 0.92)
-        leftPawTargetNorm = normCol
+        let normCol = min(max(placement.col / 14.2, 0.06), 0.94)
+        let rowD = Double(min(max(placement.row, 0), 4))
+
+        // Natural two-hand routing: left hand owns col < 6.8, right hand hops between right keys and mouse
+        if placement.col < 6.8 || prefs.deskSetup == .drawingTablet {
+            targetLeftX = normCol
+            targetLeftRow = rowD
+            leftPawTargetNorm = normCol
+            leftPawRow = rowD
+            leftPawDown = 1.0
+            rightPawDown = max(0, rightPawDown)
+        } else {
+            targetRightX = normCol
+            targetRightRow = rowD
+            rightPawTargetNorm = normCol
+            rightPawRow = rowD
+            lastRightTypeTime = now
+            rightPawDown = 1.0
+            leftPawDown = max(0, leftPawDown - 0.1)
+        }
         activeKeys.append(KeyHighlight(row: placement.row, col: placement.col, age: 0, duration: 0.22))
         if activeKeys.count > 24 {
             activeKeys.removeFirst(activeKeys.count - 24)
@@ -1050,6 +1067,7 @@ public final class DeskPawStateEngine: ObservableObject {
     ) {
         lastActivityTime = now
         lastMouseTime = now
+        lastRightTypeTime = -10
         rightPawDown = 1.0
         if prefs.deskSetup == .drawingTablet {
             mood = .drawing
@@ -1138,6 +1156,15 @@ public final class DeskPawStateEngine: ObservableObject {
             eyeOffsetX += (0 - eyeOffsetX) * eyeLerp
             eyeOffsetY += (0 - eyeOffsetY) * eyeLerp
         }
+
+        // Smooth agile limb reach interpolation
+        let reachLerp = min(1.0, clampedDt * 18.0)
+        leftPawTargetNorm += (targetLeftX - leftPawTargetNorm) * reachLerp
+        leftPawRow += (targetLeftRow - leftPawRow) * reachLerp
+        rightPawTargetNorm += (targetRightX - rightPawTargetNorm) * reachLerp
+        rightPawRow += (targetRightRow - rightPawRow) * reachLerp
+        let wantRightOnKeys: Double = (prefs.deskSetup == .keyboardOnly || prefs.deskSetup == .catOnly || (now - lastRightTypeTime < 0.75)) ? 1.0 : 0.0
+        rightPawOnKeyboard += (wantRightOnKeys - rightPawOnKeyboard) * min(1.0, clampedDt * 14.0)
 
         // Decay paws & scroll
         leftPawDown = max(0, leftPawDown - clampedDt * 6.5)

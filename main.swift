@@ -205,16 +205,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
         popover = NSPopover()
         popover.behavior = .transient
+        popover.animates = true
         popover.delegate = self
         rebuildPopoverContent()
     }
 
     private func rebuildPopoverContent() {
+        let trusted = AXIsProcessTrusted()
+        let h: CGFloat = trusted ? 424 : 468
         let view = DeskPawPopoverView(
             prefs: prefs,
             engine: engine,
             updater: updater,
-            hasGlobalKeyPermission: AXIsProcessTrusted(),
+            hasGlobalKeyPermission: trusted,
             onOpenStudio: { [weak self] in
                 self?.popover.performClose(nil)
                 self?.openStudioWindow()
@@ -231,7 +234,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 NSApp.terminate(nil)
             }
         )
-        popover.contentViewController = NSHostingController(rootView: view)
+        let hc = NSHostingController(rootView: view)
+        let targetSize = NSSize(width: 336, height: h)
+        hc.preferredContentSize = targetSize
+        popover.contentSize = targetSize
+        popover.contentViewController = hc
     }
 
     @objc private func togglePopover() {
@@ -239,8 +246,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         if popover.isShown {
             popover.performClose(nil)
         } else {
-            rebuildPopoverContent()
+            let trusted = AXIsProcessTrusted()
+            let targetSize = NSSize(width: 336, height: trusted ? 424 : 468)
+            if abs(popover.contentSize.height - targetSize.height) > 1 {
+                rebuildPopoverContent()
+            }
+            popover.contentSize = targetSize
             popover.show(relativeTo: btn.bounds, of: btn, preferredEdge: .minY)
+            popover.contentViewController?.view.window?.makeKey()
             NSApp.activate(ignoringOtherApps: true)
         }
     }

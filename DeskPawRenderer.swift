@@ -142,13 +142,14 @@ private enum CatShaderModifiers {
     float3 V = normalize(_surface.view);
     float ndotv = clamp(dot(N, V), 0.0, 1.0);
     float lum = dot(_output.color.rgb, float3(0.299, 0.587, 0.114));
-    float band1 = smoothstep(0.14, 0.22, lum);
-    float band2 = smoothstep(0.46, 0.56, lum);
-    float toon = 0.24 + band1 * 0.44 + band2 * 0.34;
+    float step1 = smoothstep(0.08, 0.16, lum);
+    float step2 = smoothstep(0.32, 0.42, lum);
+    float step3 = smoothstep(0.62, 0.74, lum);
+    float toon = 0.40 + step1 * 0.22 + step2 * 0.22 + step3 * 0.16;
     float3 shaded = _output.color.rgb * shadowTint.rgb;
-    float3 lit = _output.color.rgb * (0.72 + toon * 0.40);
-    _output.color.rgb = mix(shaded, lit, smoothstep(0.06, 0.28, lum));
-    float rim = smoothstep(0.62, 0.82, 1.0 - ndotv);
+    float3 lit = _output.color.rgb * (0.76 + toon * 0.34);
+    _output.color.rgb = mix(shaded, lit, smoothstep(0.05, 0.25, lum));
+    float rim = smoothstep(0.68, 0.88, 1.0 - ndotv);
     _output.color.rgb += rimColor.rgb * rim * rimStrength;
     """
 
@@ -172,15 +173,16 @@ private enum Cat3DMaterials {
         } else {
             m.diffuse.contents = color
         }
-        m.specular.contents = NSColor(white: 0.04, alpha: 1.0)
-        m.shininess = 0.05
-        m.fresnelExponent = 1.6
+        m.specular.contents = NSColor(white: 0.03, alpha: 1.0)
+        m.shininess = 0.04
+        m.fresnelExponent = 1.4
         m.shaderModifiers = [.fragment: CatShaderModifiers.indieToonFragment]
         let rimVec = SCNVector4(rimColor.redComponent, rimColor.greenComponent, rimColor.blueComponent, 1.0)
-        let shadowVec = SCNVector4(0.76, 0.72, 0.88, 1.0)
+        let shadowVec = SCNVector4(0.80, 0.78, 0.90, 1.0)
         m.setValue(NSValue(scnVector4: rimVec), forKey: "rimColor")
         m.setValue(NSValue(scnVector4: shadowVec), forKey: "shadowTint")
-        m.setValue(0.42 as CGFloat, forKey: "rimStrength")
+        let adaptiveRim: CGFloat = color.brightnessComponent < 0.25 ? 0.16 : 0.08
+        m.setValue(adaptiveRim, forKey: "rimStrength")
         return m
     }
 
@@ -202,8 +204,8 @@ private enum Cat3DMaterials {
         m.shininess = 0.16
         m.shaderModifiers = [.fragment: CatShaderModifiers.indieToonFragment]
         m.setValue(NSValue(scnVector4: SCNVector4(0.95, 0.94, 1.0, 1.0)), forKey: "rimColor")
-        m.setValue(NSValue(scnVector4: SCNVector4(0.78, 0.76, 0.88, 1.0)), forKey: "shadowTint")
-        m.setValue(0.24 as CGFloat, forKey: "rimStrength")
+        m.setValue(NSValue(scnVector4: SCNVector4(0.82, 0.80, 0.90, 1.0)), forKey: "shadowTint")
+        m.setValue(0.08 as CGFloat, forKey: "rimStrength")
         if let emission {
             m.emission.contents = emission
         }
@@ -787,8 +789,8 @@ private final class DeskPaw3DCoordinator {
         cam.zNear = 0.2
         cam.zFar = 50
         cameraNode.camera = cam
-        cameraNode.position = SCNVector3(0, 0.42, 6.25)
-        cameraNode.look(at: SCNVector3(0, -0.06, 0.08))
+        cameraNode.position = SCNVector3(0, 0.44, 6.55)
+        cameraNode.look(at: SCNVector3(0, -0.08, 0.06))
         cameraOrbitPivot.addChildNode(cameraNode)
 
         // Key light (warm studio spotlight with soft shadow)
@@ -933,32 +935,32 @@ private final class DeskPaw3DCoordinator {
         headNode.scale = SCNVector3(1.22, 0.90, 0.95)
         neckPivot.addChildNode(headNode)
 
-        // Soft cheek puffs + cute ":3" indie toy mouth
-        let cheekGeo = SCNSphere(radius: 0.078)
+        // Soft cheek puffs (ultra-subtle like web reference)
+        let cheekGeo = SCNSphere(radius: 0.068)
         cheekGeo.segmentCount = 20
         muzzleL.geometry = cheekGeo
-        muzzleL.position = SCNVector3(-0.068, -0.095, 0.505)
-        muzzleL.scale = SCNVector3(1.10, 0.72, 0.42)
+        muzzleL.position = SCNVector3(-0.065, -0.095, 0.525)
+        muzzleL.scale = SCNVector3(1.05, 0.68, 0.25)
         headNode.addChildNode(muzzleL)
 
         muzzleR.geometry = cheekGeo.copy() as? SCNGeometry
-        muzzleR.position = SCNVector3(0.068, -0.095, 0.505)
-        muzzleR.scale = SCNVector3(1.10, 0.72, 0.42)
+        muzzleR.position = SCNVector3(0.065, -0.095, 0.525)
+        muzzleR.scale = SCNVector3(1.05, 0.68, 0.25)
         headNode.addChildNode(muzzleR)
 
-        // Rounded Candy Nose (proudly sitting at surface z=0.586)
+        // Rounded Candy Nose
         noseNode.geometry = Cat3DShapes.noseGeometry()
-        noseNode.position = SCNVector3(0, -0.032, 0.584)
-        noseNode.scale = SCNVector3(1.15, 0.95, 1.1)
+        noseNode.position = SCNVector3(0, -0.030, 0.576)
+        noseNode.scale = SCNVector3(0.94, 0.86, 0.85)
         noseNode.materialOrCreate()
         headNode.addChildNode(noseNode)
 
-        // Crisp ":3" Smile Arcs on surface z=0.576 (continuous smooth curved stroke)
+        // Crisp ":3" Smile Arcs on surface (delicate & continuous)
         let smileMat = Cat3DMaterials.mattePlastic(NSColor(calibratedRed: 0.92, green: 0.56, blue: 0.64, alpha: 0.95))
         for side in [-1.0, 1.0] {
             let smilePath = NSBezierPath()
-            let rOut: CGFloat = 0.056
-            let rIn: CGFloat = 0.040
+            let rOut: CGFloat = 0.045
+            let rIn: CGFloat = 0.032
             for i in 0...10 {
                 let a = .pi + CGFloat(i) / 10.0 * .pi
                 let pt = NSPoint(x: cos(a) * rOut, y: sin(a) * rOut)
@@ -969,20 +971,20 @@ private final class DeskPaw3DCoordinator {
                 smilePath.line(to: NSPoint(x: cos(a) * rIn, y: sin(a) * rIn))
             }
             smilePath.close()
-            let shape = SCNShape(path: smilePath, extrusionDepth: 0.018)
-            shape.chamferRadius = 0.005
+            let shape = SCNShape(path: smilePath, extrusionDepth: 0.014)
+            shape.chamferRadius = 0.004
             shape.firstMaterial = smileMat
             let smileNode = SCNNode(geometry: shape)
-            smileNode.position = SCNVector3(side * 0.047, -0.072, 0.566)
+            smileNode.position = SCNVector3(side * 0.038, -0.068, 0.568)
             headNode.addChildNode(smileNode)
             mouthNodes.append(smileNode)
         }
 
-        // Chunky Indie Toy Whiskers (4 playful curved/thick whiskers)
-        let whiskerMat = Cat3DMaterials.mattePlastic(NSColor(white: 0.88, alpha: 0.90))
+        // Delicate Indie Toy Whiskers (clean like web reference)
+        let whiskerMat = Cat3DMaterials.mattePlastic(NSColor(white: 0.90, alpha: 0.92))
         for side in [-1.0, 1.0] {
             for row in [-1, 1] {
-                let wGeo = SCNCapsule(capRadius: 0.011, height: 0.34)
+                let wGeo = SCNCapsule(capRadius: 0.007, height: 0.30)
                 wGeo.firstMaterial = whiskerMat
                 let wNode = SCNNode(geometry: wGeo)
                 wNode.position = SCNVector3(side * 0.48, -0.07 + Double(row) * 0.05, 0.35)
@@ -992,32 +994,38 @@ private final class DeskPaw3DCoordinator {
             }
         }
 
-        // Wide Rounded Chibi Ears
-        leftEarPivot.position = SCNVector3(-0.36, 0.31, -0.03)
+        // Smooth Volumetric Cone Ears (matching web Three.js silhouette without flat borders)
+        leftEarPivot.position = SCNVector3(-0.35, 0.30, -0.02)
         leftEarPivot.eulerAngles = SCNVector3(0.10, 0.14, 0.28)
         headNode.addChildNode(leftEarPivot)
 
-        rightEarPivot.position = SCNVector3(0.36, 0.31, -0.03)
+        rightEarPivot.position = SCNVector3(0.35, 0.30, -0.02)
         rightEarPivot.eulerAngles = SCNVector3(0.10, -0.14, -0.28)
         headNode.addChildNode(rightEarPivot)
 
-        let outerEarGeo = Cat3DShapes.catEarGeometry(width: 0.44, height: 0.43, depth: 0.13)
-        let innerEarGeo = Cat3DShapes.catEarGeometry(width: 0.26, height: 0.26, depth: 0.07)
+        let outerEarGeo = SCNCone(topRadius: 0.016, bottomRadius: 0.215, height: 0.42)
+        outerEarGeo.radialSegmentCount = 16
+        let innerEarGeo = SCNCone(topRadius: 0.008, bottomRadius: 0.125, height: 0.24)
+        innerEarGeo.radialSegmentCount = 14
 
         leftEarOuter.geometry = outerEarGeo
-        leftEarOuter.position = SCNVector3(0, 0.02, -0.06)
+        leftEarOuter.scale = SCNVector3(1.12, 1.0, 0.52)
+        leftEarOuter.position = SCNVector3(0, 0.17, 0)
         leftEarPivot.addChildNode(leftEarOuter)
 
         leftEarInner.geometry = innerEarGeo
-        leftEarInner.position = SCNVector3(0, 0.05, 0.02)
+        leftEarInner.scale = SCNVector3(1.0, 1.0, 0.36)
+        leftEarInner.position = SCNVector3(0, 0.13, 0.052)
         leftEarPivot.addChildNode(leftEarInner)
 
         rightEarOuter.geometry = outerEarGeo.copy() as? SCNGeometry
-        rightEarOuter.position = SCNVector3(0, 0.02, -0.06)
+        rightEarOuter.scale = SCNVector3(1.12, 1.0, 0.52)
+        rightEarOuter.position = SCNVector3(0, 0.17, 0)
         rightEarPivot.addChildNode(rightEarOuter)
 
         rightEarInner.geometry = innerEarGeo.copy() as? SCNGeometry
-        rightEarInner.position = SCNVector3(0, 0.05, 0.02)
+        rightEarInner.scale = SCNVector3(1.0, 1.0, 0.36)
+        rightEarInner.position = SCNVector3(0, 0.13, 0.052)
         rightEarPivot.addChildNode(rightEarInner)
 
         // Lynx ear tufts
@@ -1083,8 +1091,8 @@ private final class DeskPaw3DCoordinator {
         pivot.position = SCNVector3(xPos, 0.03, 0.48)
         headNode.addChildNode(pivot)
 
-        // Crisp dark eyeliner ring (key indie toy / vinyl doll look)
-        let rimGeo = SCNTorus(ringRadius: 0.144, pipeRadius: 0.014)
+        // Subtle dark eyeliner ring (thin & clean, no heavy goggle rings)
+        let rimGeo = SCNTorus(ringRadius: 0.142, pipeRadius: 0.008)
         rimGeo.firstMaterial = Cat3DMaterials.mattePlastic(NSColor(calibratedRed: 0.08, green: 0.08, blue: 0.11, alpha: 1))
         eyeRim.geometry = rimGeo
         eyeRim.eulerAngles = SCNVector3(.pi * 0.5, 0, 0)
@@ -1507,18 +1515,18 @@ private final class DeskPaw3DCoordinator {
         tabActive.position = SCNVector3(0.10, 0.04, 0)
         tabletGroup.addChildNode(tabActive)
 
-        // Holographic preview frame beside/above cat head
+        // Compact holographic preview frame beside head (never clips viewport, shown when strokes exist)
         scene.rootNode.addChildNode(tabletPreviewFrame)
-        tabletPreviewFrame.position = SCNVector3(-1.05, 0.72, -0.15)
+        tabletPreviewFrame.position = SCNVector3(-1.02, 0.62, -0.10)
         tabletPreviewFrame.eulerAngles = SCNVector3(0, 0.16, 0)
-        let frameBox = SCNNode(geometry: SCNBox(width: 1.06, height: 0.66, length: 0.035, chamferRadius: 0.02))
+        let frameBox = SCNNode(geometry: SCNBox(width: 0.84, height: 0.52, length: 0.030, chamferRadius: 0.02))
         frameBox.geometry?.firstMaterial = Cat3DMaterials.mattePlastic(NSColor(calibratedRed: 0.14, green: 0.16, blue: 0.20, alpha: 0.92))
         tabletPreviewFrame.addChildNode(frameBox)
 
-        let canvasPlane = SCNPlane(width: 0.98, height: 0.58)
-        canvasPlane.cornerRadius = 0.03
+        let canvasPlane = SCNPlane(width: 0.76, height: 0.44)
+        canvasPlane.cornerRadius = 0.025
         tabletPreviewCanvas.geometry = canvasPlane
-        tabletPreviewCanvas.position = SCNVector3(0, 0, 0.022)
+        tabletPreviewCanvas.position = SCNVector3(0, 0, 0.019)
         tabletPreviewFrame.addChildNode(tabletPreviewCanvas)
 
         // 4. 3D Gamepad
@@ -1971,12 +1979,16 @@ private final class DeskPaw3DCoordinator {
             mouseRimNode.geometry?.firstMaterial?.emission.contents = rgb
         }
 
-        // Drawing Tablet preview texture
+        // Drawing Tablet preview texture (visible only once drawing strokes exist so tablet mode stays uncluttered)
         if setup == .drawingTablet {
-            tabletPreviewFrame.position = SCNVector3(-1.05, 0.72 + sin(engine.breathePhase) * 0.025, -0.15)
-            if engine.drawingTrail.count != lastTrailCount {
-                lastTrailCount = engine.drawingTrail.count
-                tabletPreviewCanvas.geometry?.firstMaterial?.diffuse.contents = texCache.drawingCanvasTexture(trail: engine.drawingTrail)
+            let hasStrokes = !engine.drawingTrail.isEmpty
+            tabletPreviewFrame.isHidden = !hasStrokes
+            if hasStrokes {
+                tabletPreviewFrame.position = SCNVector3(-1.02, 0.62 + sin(engine.breathePhase) * 0.020, -0.10)
+                if engine.drawingTrail.count != lastTrailCount {
+                    lastTrailCount = engine.drawingTrail.count
+                    tabletPreviewCanvas.geometry?.firstMaterial?.diffuse.contents = texCache.drawingCanvasTexture(trail: engine.drawingTrail)
+                }
             }
         }
 
@@ -2035,7 +2047,7 @@ private final class DeskPaw3DCoordinator {
         let baseColor: NSColor
         let accentDefault: NSColor = prefs.keyboardAccentColor.nsColor
         switch prefs.keycapSkin {
-        case .classic: baseColor = NSColor(calibratedRed: 0.15, green: 0.16, blue: 0.20, alpha: 1)
+        case .classic: baseColor = NSColor(calibratedRed: 0.18, green: 0.20, blue: 0.24, alpha: 1)
         case .stars: baseColor = NSColor(calibratedRed: 0.16, green: 0.18, blue: 0.30, alpha: 1)
         case .amber: baseColor = NSColor(calibratedRed: 0.24, green: 0.17, blue: 0.12, alpha: 1)
         case .cyber: baseColor = NSColor(calibratedRed: 0.10, green: 0.11, blue: 0.15, alpha: 1)

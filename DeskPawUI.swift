@@ -34,18 +34,24 @@ public struct DeskPawPopoverView: View {
         self.onQuit = onQuit
     }
 
+    private var popoverHeight: CGFloat {
+        hasGlobalKeyPermission ? 424 : 468
+    }
+
     public var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 11) {
             headerRow
             Divider()
             quickActionsGrid
             slidersSection
             privacyAndPermissionSection
+            Spacer(minLength: 0)
             Divider()
             footerRow
         }
-        .padding(14)
-        .frame(width: 332)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(width: 336, height: popoverHeight)
     }
 
     private var headerRow: some View {

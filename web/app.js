@@ -192,7 +192,7 @@ function makeCoatTextures(coat) {
 
   const fx = 128;
   if (coat.pattern === 'pointed') {
-    const g = hctx.createRadialGradient(fx, 72, 4, fx, 72, 46);
+    const g = hctx.createRadialGradient(fx, 72, 0, fx, 72, 46);
     g.addColorStop(0, coat.accent);
     g.addColorStop(1, coat.fur);
     hctx.fillStyle = g;
@@ -246,8 +246,138 @@ function makeCoatTextures(coat) {
   return headTex;
 }
 
+const irisTexCache = new Map();
+function makeIrisTexture(hexColor) {
+  if (irisTexCache.has(hexColor)) return irisTexCache.get(hexColor);
+  const cv = document.createElement('canvas');
+  cv.width = 128; cv.height = 128;
+  const ctx = cv.getContext('2d');
+  const col = new THREE.Color(hexColor);
+  const topCol = col.clone().multiplyScalar(0.55).getStyle();
+  const midCol = col.getStyle();
+  const botCol = col.clone().lerp(new THREE.Color(0xffffff), 0.32).getStyle();
+  const g = ctx.createLinearGradient(0, 0, 0, 128);
+  g.addColorStop(0, topCol);
+  g.addColorStop(0.52, midCol);
+  g.addColorStop(1, botCol);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  irisTexCache.set(hexColor, tex);
+  return tex;
+}
+
+// Parametric Sculpted BufferGeometry Helper
+function buildSculptedGeo(uSteps, vSteps, pointAt) {
+  const cols = uSteps + 1;
+  const positions = [];
+  const uvs = [];
+  const indices = [];
+  for (let iv = 0; iv <= vSteps; iv++) {
+    const v = iv / vSteps;
+    for (let iu = 0; iu <= uSteps; iu++) {
+      const u = iu / uSteps;
+      const p = pointAt(u, v);
+      positions.push(p[0], p[1], p[2]);
+      uvs.push(u, 1 - v);
+    }
+  }
+  for (let iv = 0; iv < vSteps; iv++) {
+    for (let iu = 0; iu < uSteps; iu++) {
+      const a = iv * cols + iu;
+      const b = iv * cols + iu + 1;
+      const c = (iv + 1) * cols + iu;
+      const d = (iv + 1) * cols + iu + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function makeSculptedHeadGeo() {
+  return buildSculptedGeo(44, 28, (u, v) => {
+    const theta = (u - 0.5) * Math.PI * 2;
+    const phi = v * Math.PI;
+    const nx = Math.sin(phi) * Math.sin(theta);
+    const ny = Math.cos(phi);
+    const nz = Math.sin(phi) * Math.cos(theta);
+    const cheekBand = Math.exp(-Math.pow((ny + 0.18) / 0.45, 2));
+    const crownTaper = ny > 0.25 ? 1 - 0.045 * Math.pow((ny - 0.25) / 0.75, 1.5) : 1;
+    const rx = 0.65 * crownTaper * (1 + 0.045 * cheekBand);
+    const ry = 0.51;
+    const rz = 0.53 * (1 + 0.025 * cheekBand);
+    let pz = nz * rz;
+    if (nz > 0.20) pz -= Math.pow((nz - 0.20) / 0.80, 1.6) * 0.022;
+    let py = ny * ry;
+    if (ny < -0.58) py += (-0.58 - ny) * 0.05;
+    return [nx * rx, py, pz];
+  });
+}
+
+function makeSculptedBodyGeo() {
+  return buildSculptedGeo(36, 24, (u, v) => {
+    const theta = (u - 0.5) * Math.PI * 2;
+    const phi = v * Math.PI;
+    const nx = Math.sin(phi) * Math.sin(theta);
+    const ny = Math.cos(phi);
+    const nz = Math.sin(phi) * Math.cos(theta);
+    const tDown = (1 - ny) * 0.5;
+    const pear = 0.72 + 0.38 * Math.sin(Math.min(tDown * 1.15, 1) * Math.PI * 0.75);
+    const rx = 0.52 * pear;
+    const ry = 0.48;
+    const rz = 0.46 * pear;
+    let py = ny * ry;
+    let pz = nz * rz;
+    if (nz > 0.1) pz += Math.exp(-Math.pow((ny + 0.18) / 0.42, 2)) * Math.pow(nz, 1.2) * 0.055;
+    if (ny < -0.62) py = -0.62 * ry + (ny + 0.62) * ry * 0.28;
+    return [nx * rx, py, pz];
+  });
+}
+
+function makeSculptedEarGeo(inner) {
+  return buildSculptedGeo(20, 14, (u, v) => {
+    const ang = u * Math.PI * 2;
+    const height = inner ? 0.28 : 0.44;
+    const prof = Math.pow(Math.sin(v * Math.PI * 0.5), 0.78);
+    const rx = (inner ? 0.125 : 0.225) * prof * (1 + 0.05 * (1 - v));
+    const rz = (inner ? 0.055 : 0.125) * (0.45 + 0.55 * prof);
+    const x = Math.cos(ang) * rx;
+    let z = Math.sin(ang) * rz;
+    if (!inner && Math.sin(ang) > 0) z *= 0.62;
+    const y = (1 - v) * height;
+    return [x, y, z - (1 - v) * 0.025];
+  });
+}
+
+function makeSculptedPawGeo() {
+  return buildSculptedGeo(24, 18, (u, v) => {
+    const theta = (u - 0.5) * Math.PI * 2;
+    const phi = v * Math.PI;
+    const nx = Math.sin(phi) * Math.sin(theta);
+    const ny = Math.cos(phi);
+    const nz = Math.sin(phi) * Math.cos(theta);
+    const rx = 0.162 * (nz > 0 ? 1 + 0.10 * nz : 1);
+    const ry = 0.105;
+    const rz = 0.182;
+    let py = ny * ry;
+    let pz = nz * rz;
+    if (nz > 0.35 && Math.abs(ny) < 0.75) {
+      const scallop = Math.cos(nx * Math.PI * 3) * 0.5 + 0.5;
+      pz += scallop * Math.pow((nz - 0.35) / 0.65, 1.3) * 0.026;
+    }
+    if (ny < -0.4) py = -0.4 * ry + (ny + 0.4) * ry * 0.45;
+    return [nx * rx, py, pz];
+  });
+}
+
 // Indie Toy 4-Step Toon Gradient
-const toonGrad = new THREE.DataTexture(new Uint8Array([100, 158, 212, 255]), 4, 1, THREE.RedFormat);
+const toonGrad = new THREE.DataTexture(new Uint8Array([115, 168, 218, 255]), 4, 1, THREE.RedFormat);
 toonGrad.minFilter = THREE.NearestFilter;
 toonGrad.magFilter = THREE.NearestFilter;
 toonGrad.needsUpdate = true;
@@ -264,160 +394,169 @@ const matLid = new THREE.MeshToonMaterial({ gradientMap: toonGrad });
 const matIris = new THREE.MeshStandardMaterial({ roughness: 0.14, metalness: 0.04 });
 const matHappyArc = new THREE.MeshStandardMaterial({ roughness: 0.25 });
 
-// Cat Rig (Chibi Vinyl Indie Proportions)
+// Cat Rig (Sculpted Indie Designer Toy Proportions)
 const catRoot = new THREE.Group();
 catRoot.position.set(0, 0, -0.15);
 scene.add(catRoot);
 
 const torsoPivot = new THREE.Group();
-torsoPivot.position.set(0, -0.46, -0.14);
+torsoPivot.position.set(0, -0.45, -0.14);
 catRoot.add(torsoPivot);
 
-const torsoMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 0.36, 16, 32), matFur);
-torsoMesh.scale.set(1.12, 0.98, 0.92);
-torsoMesh.position.set(0, 0.04, 0);
+const torsoMesh = new THREE.Mesh(makeSculptedBodyGeo(), matFur);
+torsoMesh.position.set(0, -0.02, 0);
 torsoMesh.castShadow = true;
 torsoPivot.add(torsoMesh);
 
-const bellyMesh = new THREE.Mesh(new THREE.SphereGeometry(0.29, 24, 20), matBelly);
-bellyMesh.scale.set(0.95, 1.10, 0.48);
-bellyMesh.position.set(0, 0.05, 0.24);
+const bellyMesh = new THREE.Mesh(new THREE.SphereGeometry(0.30, 24, 20), matBelly);
+bellyMesh.scale.set(0.92, 1.06, 0.44);
+bellyMesh.position.set(0, 0.06, 0.25);
 torsoPivot.add(bellyMesh);
 
-// Sitting chunky haunches & feet
+// Plump tucked haunches & feet
 [-1, 1].forEach((side) => {
-  const haunch = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 16), matFur);
-  haunch.scale.set(0.95, 1.05, 1.15);
-  haunch.position.set(side * 0.35, -0.22, 0.06);
+  const haunch = new THREE.Mesh(new THREE.SphereGeometry(0.20, 18, 16), matFur);
+  haunch.scale.set(0.92, 0.96, 1.12);
+  haunch.position.set(side * 0.34, -0.24, 0.08);
   torsoPivot.add(haunch);
 
-  const foot = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 14), matPaw);
-  foot.scale.set(1.05, 0.65, 1.32);
-  foot.position.set(side * 0.37, -0.33, 0.23);
+  const foot = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 14), matPaw);
+  foot.scale.set(1.02, 0.62, 1.28);
+  foot.position.set(side * 0.35, -0.35, 0.24);
   torsoPivot.add(foot);
 });
 
-// 6-segment 3D Tail (bulbous fluffy tip)
+// Velvety Seamless Sculpted S-Curve Plush Tail
 const tailSegments = [];
 const tailGeos = [];
-let parentTail = torsoPivot;
-const segLens = [0.19, 0.19, 0.19, 0.18, 0.17, 0.15];
-const segRads = [0.068, 0.076, 0.086, 0.096, 0.102, 0.088];
-for (let i = 0; i < 6; i++) {
-  const j = new THREE.Group();
-  j.position.set(i === 0 ? 0.33 : segLens[i - 1], i === 0 ? -0.20 : 0, i === 0 ? -0.25 : 0);
-  parentTail.add(j);
-  tailSegments.push(j);
+const tailRootPivot = new THREE.Group();
+tailRootPivot.position.set(0.32, -0.25, -0.24);
+torsoPivot.add(tailRootPivot);
+tailSegments.push(tailRootPivot);
 
-  const cap = new THREE.Mesh(new THREE.CapsuleGeometry(segRads[i], segLens[i], 8, 16), matFur);
-  cap.rotation.z = -Math.PI * 0.5;
-  cap.position.x = segLens[i] * 0.5;
-  j.add(cap);
-  tailGeos.push(cap);
-  parentTail = j;
+const tailCurvePts = [];
+for (let i = 0; i <= 16; i++) {
+  const t = i / 16;
+  tailCurvePts.push(new THREE.Vector3(
+    0.08 + 0.54 * Math.sin(t * Math.PI * 0.72),
+    0.06 * Math.sin(t * Math.PI) + 0.52 * Math.pow(t, 1.65),
+    -0.10 * Math.sin(t * Math.PI * 1.1)
+  ));
 }
+const smoothTailCurve = new THREE.CatmullRomCurve3(tailCurvePts);
+const tailTube = new THREE.Mesh(new THREE.TubeGeometry(smoothTailCurve, 28, 0.072, 14, false), matFur);
+tailRootPivot.add(tailTube);
+const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.072, 14, 12), matFur);
+tailTip.position.copy(tailCurvePts[tailCurvePts.length - 1]);
+tailRootPivot.add(tailTip);
+tailGeos.push(tailTube, tailTip);
 
-// Neck & Oversized Chibi Head
+// Neck & Sculpted Mochi/Bao Chibi Head
 const neckPivot = new THREE.Group();
-neckPivot.position.set(0, 0.36, 0.04);
+neckPivot.position.set(0, 0.36, 0.03);
 torsoPivot.add(neckPivot);
 
-const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.58, 40, 32), matHead);
-// Note: rotation.y = -PI/2 swaps local X and Z, so local Z becomes world X (width 1.22) and local X becomes world Z (depth 0.95)
-headMesh.scale.set(0.95, 0.90, 1.22);
-headMesh.position.set(0, 0.16, 0.02);
-headMesh.rotation.y = -Math.PI * 0.5;
+const headMesh = new THREE.Mesh(makeSculptedHeadGeo(), matHead);
+headMesh.position.set(0, 0.18, 0.02);
 headMesh.castShadow = true;
 neckPivot.add(headMesh);
 
 const faceAnchor = new THREE.Group();
-faceAnchor.position.set(0, 0.16, 0.02);
+faceAnchor.position.set(0, 0.18, 0.02);
 neckPivot.add(faceAnchor);
 
-// Wide Chibi Ears
+// Organic Lofted Indie Toy Ears
 function makeEar(x, rotZ) {
   const p = new THREE.Group();
-  p.position.set(x, 0.33, -0.02);
-  p.rotation.set(0.1, 0, rotZ);
-  const outer = new THREE.Mesh(new THREE.ConeGeometry(0.23, 0.42, 4), matEarAccent);
-  outer.rotation.y = Math.PI * 0.25;
-  outer.scale.set(1.12, 1.0, 0.55);
-  outer.position.y = 0.16;
+  p.position.set(x, 0.30, -0.03);
+  p.rotation.set(0.08, x < 0 ? 0.16 : -0.16, rotZ);
+  const outer = new THREE.Mesh(makeSculptedEarGeo(false), matEarAccent);
+  outer.position.y = -0.02;
   p.add(outer);
 
-  const inner = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.24, 4), matEarInner);
-  inner.rotation.y = Math.PI * 0.25;
-  inner.scale.set(1.0, 1.0, 0.42);
-  inner.position.set(0, 0.13, 0.045);
+  const inner = new THREE.Mesh(makeSculptedEarGeo(true), matEarInner);
+  inner.position.set(0, 0.038, 0.050);
   p.add(inner);
 
   faceAnchor.add(p);
   return p;
 }
-const earL = makeEar(-0.36, 0.28);
-const earR = makeEar(0.36, -0.28);
+const earL = makeEar(-0.34, 0.32);
+const earR = makeEar(0.34, -0.32);
 
-// Cheek puffs, nose, smooth ":3" mouth, chunky whiskers
-[-0.068, 0.068].forEach((mx) => {
-  const mz = new THREE.Mesh(new THREE.SphereGeometry(0.078, 18, 14), matMuzzle);
-  mz.scale.set(1.10, 0.72, 0.42);
-  mz.position.set(mx, -0.092, 0.538);
+// Cheek puffs, embossed blush ovals, candy nose, ":3" mouth, fine whiskers
+[-0.052, 0.052].forEach((mx) => {
+  const mz = new THREE.Mesh(new THREE.SphereGeometry(0.060, 16, 12), matMuzzle);
+  mz.scale.set(1.12, 0.72, 0.35);
+  mz.position.set(mx, -0.112, 0.495);
   faceAnchor.add(mz);
 });
 
-const noseMesh = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.055, 3), matEarInner);
+const blushMat = new THREE.MeshBasicMaterial({ color: 0xfc8ea6, transparent: true, opacity: 0.56 });
+[-1, 1].forEach((side) => {
+  const bl = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 12), blushMat);
+  bl.scale.set(1.20, 0.58, 0.16);
+  bl.position.set(side * 0.32, -0.135, 0.415);
+  bl.rotation.set(0.08, side * 0.45, -side * 0.10);
+  faceAnchor.add(bl);
+});
+
+const noseMesh = new THREE.Mesh(new THREE.ConeGeometry(0.046, 0.048, 3), matEarInner);
 noseMesh.rotation.set(Math.PI, Math.PI, 0);
 noseMesh.scale.set(1.15, 0.85, 0.65);
-noseMesh.position.set(0, -0.028, 0.568);
+noseMesh.position.set(0, -0.072, 0.515);
 faceAnchor.add(noseMesh);
 
 [-1, 1].forEach((side) => {
-  const sm = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.011, 8, 16, Math.PI), matMouth);
+  const sm = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.010, 8, 16, Math.PI), matMouth);
   sm.rotation.z = Math.PI;
-  sm.position.set(side * 0.047, -0.072, 0.556);
+  sm.position.set(side * 0.041, -0.108, 0.506);
   faceAnchor.add(sm);
 });
 
-const whiskerMat = new THREE.MeshToonMaterial({ color: 0xe6e8ee, gradientMap: toonGrad });
+const whiskerMat = new THREE.MeshToonMaterial({ color: 0xebedf2, gradientMap: toonGrad });
 [-1, 1].forEach((side) => {
-  [-1, 1].forEach((row) => {
-    const w = new THREE.Mesh(new THREE.CapsuleGeometry(0.010, 0.30, 4, 8), whiskerMat);
-    w.position.set(side * 0.48, -0.07 + row * 0.05, 0.35);
-    w.rotation.set(0.08, side * -0.22, Math.PI * 0.5 + side * row * 0.16);
+  [-1, 0, 1].forEach((row) => {
+    const w = new THREE.Mesh(new THREE.CapsuleGeometry(0.007, row === 0 ? 0.28 : 0.23, 4, 8), whiskerMat);
+    w.position.set(side * 0.54, -0.095 + row * 0.048, 0.28);
+    w.rotation.set(0.06, side * -0.25, Math.PI * 0.5 + side * row * 0.17);
     faceAnchor.add(w);
   });
 });
 
-// Indie Doll Button Eyes + Dark Eyeliner Ring
-const eyeRimMat = new THREE.MeshBasicMaterial({ color: 0x101217 });
+// Expressive Indie-Toy Eyes (tapered upper lash arc + gradient jewel iris + crisp double catchlight)
+const eyeRimMat = new THREE.MeshBasicMaterial({ color: 0x16141d });
 function makeEye(xPos) {
+  const side = xPos < 0 ? -1 : 1;
   const pivot = new THREE.Group();
-  pivot.position.set(xPos, 0.03, 0.495);
+  pivot.position.set(xPos, -0.012, 0.456);
+  pivot.rotation.set(0.02, side * 0.14, 0);
   faceAnchor.add(pivot);
 
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.142, 0.014, 10, 26), eyeRimMat);
-  rim.scale.set(1.02, 1.08, 1.0);
-  rim.position.z = 0.018;
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.146, 0.012, 10, 22, Math.PI * 0.78), eyeRimMat);
+  rim.rotation.z = Math.PI * 0.11;
+  rim.scale.set(1.02, 1.06, 1.0);
+  rim.position.set(0, 0.006, 0.036);
   pivot.add(rim);
 
   const iris = new THREE.Mesh(new THREE.SphereGeometry(0.142, 24, 20), matIris);
-  iris.scale.set(1.02, 1.08, 0.60);
+  iris.scale.set(1.02, 1.08, 0.42);
   pivot.add(iris);
 
   const pupilGroup = new THREE.Group();
   pivot.add(pupilGroup);
 
   const pupil = new THREE.Mesh(
-    new THREE.SphereGeometry(0.080, 18, 16),
+    new THREE.SphereGeometry(0.072, 18, 16),
     new THREE.MeshBasicMaterial({ color: 0x050608 })
   );
-  pupil.scale.set(0.84, 1.12, 0.50);
-  pupil.position.z = 0.062;
+  pupil.scale.set(0.88, 1.06, 0.30);
+  pupil.position.set(0, 0, 0.044);
   pupilGroup.add(pupil);
 
-  const g1 = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-  g1.scale.set(1.15, 0.92, 0.6);
-  g1.position.set(-0.040, 0.046, 0.090);
+  const g1 = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  g1.scale.set(1.15, 0.92, 0.45);
+  g1.position.set(-0.038, 0.040, 0.068);
   pupilGroup.add(g1);
 
   const g2 = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
@@ -445,49 +584,41 @@ function makeEye(xPos) {
 
   return { pivot, rim, pupilGroup, lid, happyArc };
 }
-const eyeL = makeEye(-0.22);
-const eyeR = makeEye(0.22);
+const eyeL = makeEye(-0.238);
+const eyeR = makeEye(0.238);
 
-// Arms & 3-Toed Chubby Paws
+// Arms & Marshmallow Mitten Paws
 function makeArm(xPos, hasStylus) {
   const shoulder = new THREE.Group();
-  shoulder.position.set(xPos, 0.06, 0.14);
+  shoulder.position.set(xPos, 0.07, 0.14);
   torsoPivot.add(shoulder);
 
-  const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.102, 0.32, 10, 18), matFur);
+  const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.096, 0.24, 10, 18), matFur);
   forearm.position.set(0, -0.17, 0.10);
   forearm.rotation.x = -0.35;
   shoulder.add(forearm);
 
-  const paw = new THREE.Mesh(new THREE.SphereGeometry(0.130, 20, 16), matPaw);
-  paw.scale.set(1.12, 0.74, 1.24);
-  paw.position.set(0, -0.21, 0.04);
-  paw.rotation.x = 0.45;
+  const paw = new THREE.Mesh(makeSculptedPawGeo(), matPaw);
+  paw.position.set(0, -0.19, 0.05);
+  paw.rotation.x = 1.08;
   forearm.add(paw);
-
-  [-0.064, 0, 0.064].forEach((tx) => {
-    const toe = new THREE.Mesh(new THREE.SphereGeometry(0.046, 12, 10), matPaw);
-    toe.position.set(tx, -0.02, 0.132);
-    toe.scale.set(0.95, 0.85, 1.15);
-    paw.add(toe);
-  });
 
   let stylus = null;
   if (hasStylus) {
     stylus = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.016, 0.012, 0.42, 10),
+      new THREE.CylinderGeometry(0.018, 0.014, 0.42, 10),
       new THREE.MeshStandardMaterial({ color: 0x262b36, roughness: 0.4 })
     );
-    stylus.position.set(-0.04, 0.04, 0.08);
-    stylus.rotation.set(0.45, 0.15, -0.35);
+    stylus.position.set(-0.04, 0.02, 0.04);
+    stylus.rotation.set(-0.35, 0.12, -0.25);
     stylus.visible = false;
     paw.add(stylus);
   }
 
   return { shoulder, forearm, paw, stylus };
 }
-const armL = makeArm(-0.42, false);
-const armR = makeArm(0.42, true);
+const armL = makeArm(-0.39, false);
+const armR = makeArm(0.39, true);
 
 // Accessories
 const santaGroup = new THREE.Group();
@@ -762,9 +893,11 @@ function applyCoatTo3DCat(coat) {
   bellyMesh.visible = (coat.pattern === 'tuxedo');
   matMuzzle.color.set(coat.pattern === 'pointed' ? coat.accent : coat.pattern === 'tuxedo' ? coat.belly : coat.fur);
   matLid.color.set(coat.pattern === 'pointed' ? coat.accent : coat.fur);
-  matIris.color.set(coat.eye);
+  matIris.map = makeIrisTexture(coat.eye);
+  matIris.color.set('#ffffff');
   matIris.emissive.set(coat.eye);
-  matIris.emissiveIntensity = 0.25;
+  matIris.emissiveIntensity = 0.18;
+  matIris.needsUpdate = true;
   const darkCat = coat.id === 'black' || coat.id === 'paws' || coat.id === 'tuxedo' || coat.pattern === 'pointed';
   matMouth.color.set(darkCat ? '#f08fa4' : '#32262c');
   matHappyArc.color.set(darkCat ? '#ffe885' : '#241e22');
@@ -780,7 +913,7 @@ function syncDeskVisibility() {
   kbGroup.visible = kb;
   mouseGroup.visible = kb;
   tabletGroup.visible = state.desk === 'tablet';
-  previewFrame.visible = state.desk === 'tablet';
+  previewFrame.visible = state.desk === 'tablet' && state.trail.length > 0;
   gamepadGroup.visible = state.desk === 'gamepad';
   if (armR.stylus) armR.stylus.visible = state.desk === 'tablet';
 }
@@ -888,6 +1021,7 @@ window.addEventListener('mousemove', (e) => {
     const ly = Math.max(0.08, Math.min(0.92, (e.clientY - rect.top) / rect.height));
     state.trail.push({ x: lx, y: ly, brk: state.trail.length === 0 });
     if (state.trail.length > 70) state.trail.shift();
+    previewFrame.visible = true;
     redrawTabletCanvas();
   }
 });
@@ -982,7 +1116,7 @@ function animate(now) {
   const tapImp = Math.max(state.leftPaw, state.rightPaw);
   const squash = tapImp * 0.045 + (purring ? Math.sin(now / 120) * 0.025 : 0);
   catRoot.scale.set(1 + squash, 1 - squash, 1 + squash);
-  torsoMesh.scale.set(1.12 + breathe * 0.016, 0.98 - breathe * 0.016, 0.92 + breathe * 0.016);
+  torsoMesh.scale.set(1 + breathe * 0.018, 1 - breathe * 0.018, 1 + breathe * 0.018);
   torsoPivot.rotation.z = state.leftPaw > 0.05 ? (state.leftPawNorm - 0.5) * 0.09 : 0;
   neckPivot.rotation.set(
     (napping ? 0.18 : 0.04) + state.eyeY * 0.10,
@@ -992,16 +1126,16 @@ function animate(now) {
 
   // Ear twitch
   const twitch = purring ? Math.sin(now / 90) * 0.10 : Math.sin(now / 900) * 0.025 + tapImp * 0.04;
-  earL.rotation.z = 0.28 + twitch;
-  earR.rotation.z = -0.28 - twitch;
+  earL.rotation.z = 0.32 + twitch;
+  earR.rotation.z = -0.32 - twitch;
 
   // Tail S-wave
   const tailAmp = purring ? 0.22 : 0.11;
-  tailSegments.forEach((seg, idx) => {
-    const phase = now / 380 - idx * 0.58;
-    const yaw = (idx === 0 ? 0.32 : 0) + Math.sin(phase) * tailAmp;
-    const pitch = (idx < 2 ? 0.24 : 0.10) + Math.cos(phase * 0.8) * tailAmp * 0.55;
-    seg.rotation.set(pitch, yaw * 0.45, yaw);
+  tailSegments.forEach((seg) => {
+    const phase = now / 380;
+    const yaw = 0.16 + Math.sin(phase) * tailAmp * 0.85;
+    const pitch = 0.08 + Math.cos(phase * 0.8) * tailAmp * 0.45;
+    seg.rotation.set(pitch, yaw, Math.sin(phase * 0.9) * tailAmp);
   });
 
   // Eyes & eyelids

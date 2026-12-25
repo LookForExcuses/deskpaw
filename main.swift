@@ -235,6 +235,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             }
         )
         let hc = NSHostingController(rootView: view)
+        if #available(macOS 13.0, *) {
+            hc.sizingOptions = []
+        }
         let targetSize = NSSize(width: 336, height: h)
         hc.preferredContentSize = targetSize
         popover.contentSize = targetSize
@@ -253,8 +256,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             }
             popover.contentSize = targetSize
             popover.show(relativeTo: btn.bounds, of: btn, preferredEdge: .minY)
-            popover.contentViewController?.view.window?.makeKey()
-            NSApp.activate(ignoringOtherApps: true)
+            DispatchQueue.main.async { [weak self] in
+                self?.popover.contentViewController?.view.window?.makeKey()
+                NSApp.activate(ignoringOtherApps: true)
+            }
         }
     }
 

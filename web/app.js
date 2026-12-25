@@ -220,57 +220,88 @@ function makeCoatTextures(coat) {
   }
 
   hctx.fillStyle = coat.earInner;
-  hctx.globalAlpha = 0.28;
+  hctx.globalAlpha = 0.36;
   hctx.beginPath();
-  hctx.ellipse(fx - 24, 82, 8, 5, 0, 0, Math.PI * 2);
-  hctx.ellipse(fx + 24, 82, 8, 5, 0, 0, Math.PI * 2);
+  hctx.ellipse(fx - 24, 82, 9, 5.5, 0, 0, Math.PI * 2);
+  hctx.ellipse(fx + 24, 82, 9, 5.5, 0, 0, Math.PI * 2);
   hctx.fill();
+  hctx.strokeStyle = coat.earInner;
+  hctx.globalAlpha = 0.45;
+  hctx.lineWidth = 1.6;
+  [fx - 28, fx + 20].forEach((sx) => {
+    [-3, 2, 7].forEach((dx) => {
+      hctx.beginPath();
+      hctx.moveTo(sx + dx, 80);
+      hctx.lineTo(sx + dx + 2, 85);
+      hctx.stroke();
+    });
+  });
 
   const headTex = new THREE.CanvasTexture(headCv);
   headTex.colorSpace = THREE.SRGBColorSpace;
   return headTex;
 }
 
-const matHead = new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0.04 });
-const matFur = new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0.04 });
-const matEarAccent = new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0.04 });
-const matEarInner = new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0.02 });
-const matPaw = new THREE.MeshStandardMaterial({ roughness: 0.75, metalness: 0.04 });
-const matBelly = new THREE.MeshStandardMaterial({ roughness: 0.82, metalness: 0.02 });
-const matMuzzle = new THREE.MeshStandardMaterial({ roughness: 0.76, metalness: 0.04 });
-const matLid = new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0.04 });
-const matIris = new THREE.MeshStandardMaterial({ roughness: 0.15, metalness: 0.05 });
+// Indie Toy 4-Step Toon Gradient
+const toonGrad = new THREE.DataTexture(new Uint8Array([100, 158, 212, 255]), 4, 1, THREE.RedFormat);
+toonGrad.minFilter = THREE.NearestFilter;
+toonGrad.magFilter = THREE.NearestFilter;
+toonGrad.needsUpdate = true;
+
+const matHead = new THREE.MeshToonMaterial({ gradientMap: toonGrad });
+const matFur = new THREE.MeshToonMaterial({ gradientMap: toonGrad });
+const matEarAccent = new THREE.MeshToonMaterial({ gradientMap: toonGrad });
+const matEarInner = new THREE.MeshToonMaterial({ gradientMap: toonGrad });
+const matPaw = new THREE.MeshToonMaterial({ gradientMap: toonGrad });
+const matBelly = new THREE.MeshToonMaterial({ gradientMap: toonGrad });
+const matMuzzle = new THREE.MeshToonMaterial({ gradientMap: toonGrad });
+const matMouth = new THREE.MeshToonMaterial({ gradientMap: toonGrad });
+const matLid = new THREE.MeshToonMaterial({ gradientMap: toonGrad });
+const matIris = new THREE.MeshStandardMaterial({ roughness: 0.14, metalness: 0.04 });
 const matHappyArc = new THREE.MeshStandardMaterial({ roughness: 0.25 });
 
-// Cat Rig
+// Cat Rig (Chibi Vinyl Indie Proportions)
 const catRoot = new THREE.Group();
 catRoot.position.set(0, 0, -0.15);
 scene.add(catRoot);
 
 const torsoPivot = new THREE.Group();
-torsoPivot.position.set(0, -0.44, -0.14);
+torsoPivot.position.set(0, -0.46, -0.14);
 catRoot.add(torsoPivot);
 
-const torsoMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 0.45, 16, 32), matFur);
-torsoMesh.scale.set(1.08, 1.0, 0.90);
-torsoMesh.position.set(0, 0.05, 0);
+const torsoMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 0.36, 16, 32), matFur);
+torsoMesh.scale.set(1.12, 0.98, 0.92);
+torsoMesh.position.set(0, 0.04, 0);
 torsoMesh.castShadow = true;
 torsoPivot.add(torsoMesh);
 
-const bellyMesh = new THREE.Mesh(new THREE.SphereGeometry(0.30, 24, 20), matBelly);
-bellyMesh.scale.set(0.95, 1.15, 0.48);
-bellyMesh.position.set(0, 0.06, 0.24);
+const bellyMesh = new THREE.Mesh(new THREE.SphereGeometry(0.29, 24, 20), matBelly);
+bellyMesh.scale.set(0.95, 1.10, 0.48);
+bellyMesh.position.set(0, 0.05, 0.24);
 torsoPivot.add(bellyMesh);
 
-// 6-segment 3D Tail
+// Sitting chunky haunches & feet
+[-1, 1].forEach((side) => {
+  const haunch = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 16), matFur);
+  haunch.scale.set(0.95, 1.05, 1.15);
+  haunch.position.set(side * 0.35, -0.22, 0.06);
+  torsoPivot.add(haunch);
+
+  const foot = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 14), matPaw);
+  foot.scale.set(1.05, 0.65, 1.32);
+  foot.position.set(side * 0.37, -0.33, 0.23);
+  torsoPivot.add(foot);
+});
+
+// 6-segment 3D Tail (bulbous fluffy tip)
 const tailSegments = [];
 const tailGeos = [];
 let parentTail = torsoPivot;
-const segLens = [0.22, 0.21, 0.20, 0.19, 0.17, 0.15];
-const segRads = [0.088, 0.080, 0.072, 0.064, 0.056, 0.050];
+const segLens = [0.19, 0.19, 0.19, 0.18, 0.17, 0.15];
+const segRads = [0.068, 0.076, 0.086, 0.096, 0.102, 0.088];
 for (let i = 0; i < 6; i++) {
   const j = new THREE.Group();
-  j.position.set(i === 0 ? 0.30 : segLens[i - 1], i === 0 ? -0.20 : 0, i === 0 ? -0.26 : 0);
+  j.position.set(i === 0 ? 0.33 : segLens[i - 1], i === 0 ? -0.20 : 0, i === 0 ? -0.25 : 0);
   parentTail.add(j);
   tailSegments.push(j);
 
@@ -282,99 +313,113 @@ for (let i = 0; i < 6; i++) {
   parentTail = j;
 }
 
-// Neck & Head
+// Neck & Oversized Chibi Head
 const neckPivot = new THREE.Group();
-neckPivot.position.set(0, 0.42, 0.04);
+neckPivot.position.set(0, 0.36, 0.04);
 torsoPivot.add(neckPivot);
 
-const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.54, 40, 32), matHead);
-headMesh.scale.set(1.15, 0.89, 0.97);
-headMesh.position.set(0, 0.20, 0.02);
-headMesh.rotation.y = -Math.PI * 0.5; // align canvas UV u=0.5 front face to +Z
+const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.58, 40, 32), matHead);
+headMesh.scale.set(1.22, 0.90, 0.95);
+headMesh.position.set(0, 0.16, 0.02);
+headMesh.rotation.y = -Math.PI * 0.5;
 headMesh.castShadow = true;
 neckPivot.add(headMesh);
 
 const faceAnchor = new THREE.Group();
-faceAnchor.position.set(0, 0.20, 0.02);
+faceAnchor.position.set(0, 0.16, 0.02);
 neckPivot.add(faceAnchor);
 
-// Ears
+// Wide Chibi Ears
 function makeEar(x, rotZ) {
   const p = new THREE.Group();
-  p.position.set(x, 0.36, -0.02);
+  p.position.set(x, 0.33, -0.02);
   p.rotation.set(0.1, 0, rotZ);
-  const outer = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.42, 4), matEarAccent);
+  const outer = new THREE.Mesh(new THREE.ConeGeometry(0.23, 0.42, 4), matEarAccent);
   outer.rotation.y = Math.PI * 0.25;
-  outer.scale.set(1.05, 1.0, 0.55);
+  outer.scale.set(1.12, 1.0, 0.55);
   outer.position.y = 0.16;
   p.add(outer);
 
-  const inner = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.24, 4), matEarInner);
+  const inner = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.24, 4), matEarInner);
   inner.rotation.y = Math.PI * 0.25;
   inner.scale.set(1.0, 1.0, 0.42);
-  inner.position.set(0, 0.13, 0.04);
+  inner.position.set(0, 0.13, 0.045);
   p.add(inner);
 
   faceAnchor.add(p);
   return p;
 }
-const earL = makeEar(-0.34, 0.24);
-const earR = makeEar(0.34, -0.24);
+const earL = makeEar(-0.36, 0.28);
+const earR = makeEar(0.36, -0.28);
 
-// Muzzle, Nose, Whiskers
-[-0.072, 0.072].forEach((mx) => {
-  const mz = new THREE.Mesh(new THREE.SphereGeometry(0.095, 20, 16), matMuzzle);
-  mz.scale.set(1.12, 0.72, 0.52);
-  mz.position.set(mx, -0.095, 0.495);
+// Cheek puffs, nose, smooth ":3" mouth, chunky whiskers
+[-0.068, 0.068].forEach((mx) => {
+  const mz = new THREE.Mesh(new THREE.SphereGeometry(0.078, 18, 14), matMuzzle);
+  mz.scale.set(1.10, 0.72, 0.42);
+  mz.position.set(mx, -0.092, 0.515);
   faceAnchor.add(mz);
 });
 
-const noseMesh = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.055, 3), matEarInner);
+const noseMesh = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.055, 3), matEarInner);
 noseMesh.rotation.set(Math.PI, Math.PI, 0);
-noseMesh.scale.set(1.1, 0.8, 0.65);
-noseMesh.position.set(0, -0.035, 0.545);
+noseMesh.scale.set(1.15, 0.85, 0.65);
+noseMesh.position.set(0, -0.030, 0.576);
 faceAnchor.add(noseMesh);
 
-const whiskerMat = new THREE.MeshStandardMaterial({ color: 0xd8dce4, roughness: 0.4 });
 [-1, 1].forEach((side) => {
-  [-1, 0, 1].forEach((row) => {
-    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.42, 6), whiskerMat);
-    w.position.set(side * 0.45, -0.07 + row * 0.06, 0.34);
-    w.rotation.set(0.08, side * -0.25, Math.PI * 0.5 + side * row * 0.14);
+  const sm = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.011, 8, 16, Math.PI), matMouth);
+  sm.rotation.z = Math.PI;
+  sm.position.set(side * 0.047, -0.074, 0.562);
+  faceAnchor.add(sm);
+});
+
+const whiskerMat = new THREE.MeshToonMaterial({ color: 0xe6e8ee, gradientMap: toonGrad });
+[-1, 1].forEach((side) => {
+  [-1, 1].forEach((row) => {
+    const w = new THREE.Mesh(new THREE.CapsuleGeometry(0.010, 0.30, 4, 8), whiskerMat);
+    w.position.set(side * 0.48, -0.07 + row * 0.05, 0.35);
+    w.rotation.set(0.08, side * -0.22, Math.PI * 0.5 + side * row * 0.16);
     faceAnchor.add(w);
   });
 });
 
-// Eyes
+// Indie Doll Button Eyes + Dark Eyeliner Ring
+const eyeRimMat = new THREE.MeshBasicMaterial({ color: 0x101217 });
 function makeEye(xPos) {
   const pivot = new THREE.Group();
-  pivot.position.set(xPos, 0.04, 0.44);
+  pivot.position.set(xPos, 0.03, 0.475);
   faceAnchor.add(pivot);
 
-  const iris = new THREE.Mesh(new THREE.SphereGeometry(0.132, 24, 20), matIris);
-  iris.scale.set(1.02, 1.08, 0.62);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.142, 0.014, 10, 26), eyeRimMat);
+  rim.scale.set(1.02, 1.08, 1.0);
+  rim.position.z = 0.018;
+  pivot.add(rim);
+
+  const iris = new THREE.Mesh(new THREE.SphereGeometry(0.142, 24, 20), matIris);
+  iris.scale.set(1.02, 1.08, 0.60);
   pivot.add(iris);
 
   const pupilGroup = new THREE.Group();
   pivot.add(pupilGroup);
 
   const pupil = new THREE.Mesh(
-    new THREE.SphereGeometry(0.072, 18, 16),
-    new THREE.MeshBasicMaterial({ color: 0x07080a })
+    new THREE.SphereGeometry(0.080, 18, 16),
+    new THREE.MeshBasicMaterial({ color: 0x050608 })
   );
-  pupil.scale.set(0.82, 1.15, 0.52);
+  pupil.scale.set(0.84, 1.12, 0.50);
   pupil.position.z = 0.062;
   pupilGroup.add(pupil);
 
-  const g1 = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-  g1.position.set(-0.035, 0.040, 0.088);
+  const g1 = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  g1.scale.set(1.15, 0.92, 0.6);
+  g1.position.set(-0.040, 0.046, 0.090);
   pupilGroup.add(g1);
 
-  const g2 = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-  g2.position.set(0.032, -0.026, 0.088);
+  const g2 = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  g2.position.set(0.036, -0.032, 0.090);
   pupilGroup.add(g2);
 
-  const lid = new THREE.Mesh(new THREE.SphereGeometry(0.142, 20, 16), matLid);
+  const lid = new THREE.Mesh(new THREE.SphereGeometry(0.150, 20, 16), matLid);
   lid.scale.set(1.04, 1.05, 0.68);
   lid.position.z = 0.012;
   lid.visible = false;
@@ -384,36 +429,43 @@ function makeEye(xPos) {
   for (let i = 0; i < 5; i++) {
     const t = i / 4;
     const ang = 0.25 * Math.PI + t * 0.5 * Math.PI;
-    const r = 0.086;
-    const seg = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.046, 6, 10), matHappyArc);
-    seg.position.set(-Math.cos(ang) * r, Math.sin(ang) * r - 0.052, 0.114);
+    const r = 0.092;
+    const seg = new THREE.Mesh(new THREE.CapsuleGeometry(0.015, 0.050, 6, 10), matHappyArc);
+    seg.position.set(-Math.cos(ang) * r, Math.sin(ang) * r - 0.056, 0.118);
     seg.rotation.z = ang - Math.PI * 0.5;
     happyArc.add(seg);
   }
   happyArc.visible = false;
   pivot.add(happyArc);
 
-  return { pivot, pupilGroup, lid, happyArc };
+  return { pivot, rim, pupilGroup, lid, happyArc };
 }
 const eyeL = makeEye(-0.22);
 const eyeR = makeEye(0.22);
 
-// Arms
+// Arms & 3-Toed Chubby Paws
 function makeArm(xPos, hasStylus) {
   const shoulder = new THREE.Group();
-  shoulder.position.set(xPos, 0.10, 0.14);
+  shoulder.position.set(xPos, 0.06, 0.14);
   torsoPivot.add(shoulder);
 
-  const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.098, 0.34, 10, 18), matFur);
-  forearm.position.set(0, -0.18, 0.10);
+  const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.102, 0.32, 10, 18), matFur);
+  forearm.position.set(0, -0.17, 0.10);
   forearm.rotation.x = -0.35;
   shoulder.add(forearm);
 
-  const paw = new THREE.Mesh(new THREE.SphereGeometry(0.125, 20, 16), matPaw);
-  paw.scale.set(1.08, 0.72, 1.24);
-  paw.position.set(0, -0.22, 0.04);
+  const paw = new THREE.Mesh(new THREE.SphereGeometry(0.130, 20, 16), matPaw);
+  paw.scale.set(1.12, 0.74, 1.24);
+  paw.position.set(0, -0.21, 0.04);
   paw.rotation.x = 0.45;
   forearm.add(paw);
+
+  [-0.064, 0, 0.064].forEach((tx) => {
+    const toe = new THREE.Mesh(new THREE.SphereGeometry(0.046, 12, 10), matPaw);
+    toe.position.set(tx, -0.02, 0.132);
+    toe.scale.set(0.95, 0.85, 1.15);
+    paw.add(toe);
+  });
 
   let stylus = null;
   if (hasStylus) {
@@ -470,30 +522,30 @@ const hpRgbMat = new THREE.MeshStandardMaterial({ color: 0x4ad9ff, emissive: 0x4
 const archPts = [];
 for (let i = 0; i <= 20; i++) {
   const a = (i / 20) * Math.PI;
-  archPts.push(new THREE.Vector3(-Math.cos(a) * 0.63, 0.03 + Math.sin(a) * 0.60, 0));
+  archPts.push(new THREE.Vector3(-Math.cos(a) * 0.70, 0.02 + Math.sin(a) * 0.53, 0));
 }
 const hpArchCurve = new THREE.CatmullRomCurve3(archPts);
-const hpBand = new THREE.Mesh(new THREE.TubeGeometry(hpArchCurve, 24, 0.034, 10, false), hpBandMat);
+const hpBand = new THREE.Mesh(new THREE.TubeGeometry(hpArchCurve, 24, 0.036, 10, false), hpBandMat);
 hpGroup.add(hpBand);
 
-const cupGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.10, 24);
+const cupGeo = new THREE.CylinderGeometry(0.155, 0.155, 0.105, 24);
 const cupL = new THREE.Mesh(cupGeo, hpCupMat);
 cupL.rotation.z = Math.PI * 0.5;
-cupL.position.set(-0.62, 0.02, 0.02);
+cupL.position.set(-0.69, 0.01, 0.02);
 hpGroup.add(cupL);
 const cupR = new THREE.Mesh(cupGeo, hpCupMat);
 cupR.rotation.z = Math.PI * 0.5;
-cupR.position.set(0.62, 0.02, 0.02);
+cupR.position.set(0.69, 0.01, 0.02);
 hpGroup.add(cupR);
 
-const ringGeo = new THREE.TorusGeometry(0.125, 0.016, 10, 24);
+const ringGeo = new THREE.TorusGeometry(0.122, 0.017, 10, 24);
 const rgbL = new THREE.Mesh(ringGeo, hpRgbMat);
 rgbL.rotation.y = Math.PI * 0.5;
-rgbL.position.set(-0.675, 0.02, 0.02);
+rgbL.position.set(-0.745, 0.01, 0.02);
 hpGroup.add(rgbL);
 const rgbR = new THREE.Mesh(ringGeo, hpRgbMat);
 rgbR.rotation.y = Math.PI * 0.5;
-rgbR.position.set(0.675, 0.02, 0.02);
+rgbR.position.set(0.745, 0.01, 0.02);
 hpGroup.add(rgbR);
 faceAnchor.add(hpGroup);
 
@@ -709,6 +761,7 @@ function applyCoatTo3DCat(coat) {
   matIris.emissive.set(coat.eye);
   matIris.emissiveIntensity = 0.25;
   const darkCat = coat.id === 'black' || coat.id === 'paws' || coat.id === 'tuxedo' || coat.pattern === 'pointed';
+  matMouth.color.set(darkCat ? '#f08fa4' : '#32262c');
   matHappyArc.color.set(darkCat ? '#ffe885' : '#241e22');
   matHappyArc.emissive.set(darkCat ? '#ffe885' : '#000000');
   matHappyArc.emissiveIntensity = darkCat ? 0.35 : 0;
@@ -919,19 +972,23 @@ function animate(now) {
   orbitPivot.rotation.y = -(state.orbitYaw + state.eyeX * 0.08);
   orbitPivot.rotation.x = -(state.orbitPitch - state.eyeY * 0.04);
 
-  // Breathing & Head Motion
+  // Breathing, Squash & Stretch & Head Motion
   const breathe = Math.sin(now / 450);
-  torsoMesh.scale.set(1.08 + breathe * 0.015, 1.0 - breathe * 0.015, 0.90 + breathe * 0.015);
+  const tapImp = Math.max(state.leftPaw, state.rightPaw);
+  const squash = tapImp * 0.045 + (purring ? Math.sin(now / 120) * 0.025 : 0);
+  catRoot.scale.set(1 + squash, 1 - squash, 1 + squash);
+  torsoMesh.scale.set(1.12 + breathe * 0.016, 0.98 - breathe * 0.016, 0.92 + breathe * 0.016);
+  torsoPivot.rotation.z = state.leftPaw > 0.05 ? (state.leftPawNorm - 0.5) * 0.09 : 0;
   neckPivot.rotation.set(
     (napping ? 0.18 : 0.04) + state.eyeY * 0.10,
     state.eyeX * 0.16,
-    purring ? 0.08 : state.eyeX * 0.04
+    (purring ? 0.08 : state.eyeX * 0.04) + tapImp * -0.04
   );
 
   // Ear twitch
-  const twitch = purring ? Math.sin(now / 90) * 0.09 : Math.sin(now / 900) * 0.02;
-  earL.rotation.z = 0.24 + twitch;
-  earR.rotation.z = -0.24 - twitch;
+  const twitch = purring ? Math.sin(now / 90) * 0.10 : Math.sin(now / 900) * 0.025 + tapImp * 0.04;
+  earL.rotation.z = 0.28 + twitch;
+  earR.rotation.z = -0.28 - twitch;
 
   // Tail S-wave
   const tailAmp = purring ? 0.22 : 0.11;
@@ -945,9 +1002,11 @@ function animate(now) {
   // Eyes & eyelids
   const ex = state.passwordMode ? 0 : state.eyeX * 0.040;
   const ey = state.passwordMode ? 0 : -state.eyeY * 0.030;
+  const closed = state.passwordMode || napping || purring;
   [eyeL, eyeR].forEach((eye) => {
     eye.pupilGroup.position.set(ex, ey, 0);
-    eye.lid.visible = state.passwordMode || napping || purring;
+    eye.lid.visible = closed;
+    eye.rim.visible = !closed;
     eye.happyArc.visible = purring && !state.passwordMode;
   });
 

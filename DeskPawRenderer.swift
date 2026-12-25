@@ -132,18 +132,29 @@ private struct DeskPawSceneKitRepresentable: NSViewRepresentable {
 // MARK: - Procedural 3D Geometries & Materials
 
 private enum CatShaderModifiers {
-    static let rimFragment = """
+    static let indieToonFragment = """
     #pragma arguments
     float4 rimColor;
+    float4 shadowTint;
+    float rimStrength;
     #pragma body
-    float ndotv = clamp(dot(normalize(_surface.normal), normalize(_surface.view)), 0.0, 1.0);
-    float rim = pow(1.0 - ndotv, 2.5);
-    _output.color.rgb += rimColor.rgb * rim * 0.56;
+    float3 N = normalize(_surface.normal);
+    float3 V = normalize(_surface.view);
+    float ndotv = clamp(dot(N, V), 0.0, 1.0);
+    float lum = dot(_output.color.rgb, float3(0.299, 0.587, 0.114));
+    float band1 = smoothstep(0.14, 0.22, lum);
+    float band2 = smoothstep(0.46, 0.56, lum);
+    float toon = 0.24 + band1 * 0.44 + band2 * 0.34;
+    float3 shaded = _output.color.rgb * shadowTint.rgb;
+    float3 lit = _output.color.rgb * (0.72 + toon * 0.40);
+    _output.color.rgb = mix(shaded, lit, smoothstep(0.06, 0.28, lum));
+    float rim = smoothstep(0.62, 0.82, 1.0 - ndotv);
+    _output.color.rgb += rimColor.rgb * rim * rimStrength;
     """
 
     static let outlineGeometry = """
     #pragma body
-    _geometry.position.xyz += normalize(_geometry.normal) * 0.036;
+    _geometry.position.xyz += normalize(_geometry.normal) * 0.040;
     """
 }
 
@@ -152,7 +163,7 @@ private enum Cat3DMaterials {
         texture: NSImage?,
         color: NSColor,
         rimColor: NSColor,
-        roughness: CGFloat = 0.78
+        roughness: CGFloat = 0.84
     ) -> SCNMaterial {
         let m = SCNMaterial()
         m.lightingModel = .blinn
@@ -161,12 +172,15 @@ private enum Cat3DMaterials {
         } else {
             m.diffuse.contents = color
         }
-        m.specular.contents = NSColor(white: 0.08, alpha: 1.0)
-        m.shininess = 0.08
-        m.fresnelExponent = 1.8
-        m.shaderModifiers = [.fragment: CatShaderModifiers.rimFragment]
-        let vec = SCNVector4(rimColor.redComponent, rimColor.greenComponent, rimColor.blueComponent, 1.0)
-        m.setValue(NSValue(scnVector4: vec), forKey: "rimColor")
+        m.specular.contents = NSColor(white: 0.04, alpha: 1.0)
+        m.shininess = 0.05
+        m.fresnelExponent = 1.6
+        m.shaderModifiers = [.fragment: CatShaderModifiers.indieToonFragment]
+        let rimVec = SCNVector4(rimColor.redComponent, rimColor.greenComponent, rimColor.blueComponent, 1.0)
+        let shadowVec = SCNVector4(0.76, 0.72, 0.88, 1.0)
+        m.setValue(NSValue(scnVector4: rimVec), forKey: "rimColor")
+        m.setValue(NSValue(scnVector4: shadowVec), forKey: "shadowTint")
+        m.setValue(0.42 as CGFloat, forKey: "rimStrength")
         return m
     }
 
@@ -184,8 +198,12 @@ private enum Cat3DMaterials {
         let m = SCNMaterial()
         m.lightingModel = .blinn
         m.diffuse.contents = color
-        m.specular.contents = NSColor(white: 0.32, alpha: 1.0)
-        m.shininess = 0.28
+        m.specular.contents = NSColor(white: 0.14, alpha: 1.0)
+        m.shininess = 0.16
+        m.shaderModifiers = [.fragment: CatShaderModifiers.indieToonFragment]
+        m.setValue(NSValue(scnVector4: SCNVector4(0.95, 0.94, 1.0, 1.0)), forKey: "rimColor")
+        m.setValue(NSValue(scnVector4: SCNVector4(0.78, 0.76, 0.88, 1.0)), forKey: "shadowTint")
+        m.setValue(0.24 as CGFloat, forKey: "rimStrength")
         if let emission {
             m.emission.contents = emission
         }
@@ -443,10 +461,19 @@ private final class CatTextureCache {
             break
         }
 
-        // Soft rosy cheek blush on front UV
-        ctx.setFillColor(pal.earInner.nsColor.withAlphaComponent(0.30).cgColor)
-        ctx.fillEllipse(in: CGRect(x: frontX - 30, y: h * 0.35, width: 15, height: 9))
-        ctx.fillEllipse(in: CGRect(x: frontX + 15, y: h * 0.35, width: 15, height: 9))
+        // Soft indie-toy cheek blush + subtle painted freckles on front UV
+        ctx.setFillColor(pal.earInner.nsColor.withAlphaComponent(0.36).cgColor)
+        ctx.fillEllipse(in: CGRect(x: frontX - 31, y: h * 0.34, width: 17, height: 10))
+        ctx.fillEllipse(in: CGRect(x: frontX + 14, y: h * 0.34, width: 17, height: 10))
+        ctx.setStrokeColor(pal.earInner.nsColor.withAlphaComponent(0.45).cgColor)
+        ctx.setLineWidth(1.6)
+        for sideX in [frontX - 25.0, frontX + 20.0] {
+            for dx in [-3.0, 2.0, 7.0] {
+                ctx.move(to: CGPoint(x: sideX + dx, y: h * 0.36))
+                ctx.addLine(to: CGPoint(x: sideX + dx + 2.0, y: h * 0.40))
+                ctx.strokePath()
+            }
+        }
 
         img.unlockFocus()
         return img
@@ -600,6 +627,10 @@ private final class DeskPaw3DCoordinator {
     private let torsoNode = SCNNode()
     private let torsoLowerNode = SCNNode()
     private let bellyNode = SCNNode()
+    private let haunchLNode = SCNNode()
+    private let haunchRNode = SCNNode()
+    private let footLNode = SCNNode()
+    private let footRNode = SCNNode()
 
     // Head & Face
     private let neckPivot = SCNNode()
@@ -607,6 +638,7 @@ private final class DeskPaw3DCoordinator {
     private let muzzleL = SCNNode()
     private let muzzleR = SCNNode()
     private let noseNode = SCNNode()
+    private var mouthNodes: [SCNNode] = []
     private var whiskerNodes: [SCNNode] = []
 
     // Ears
@@ -636,18 +668,22 @@ private final class DeskPaw3DCoordinator {
     private let rightLowerLid = SCNNode()
     private let leftHappyArc = SCNNode()
     private let rightHappyArc = SCNNode()
+    private let leftEyeRim = SCNNode()
+    private let rightEyeRim = SCNNode()
 
-    // Arms & Paws (Shoulder -> Forearm -> Paw)
+    // Arms & Paws (Shoulder -> Forearm -> Paw + 3 chunky toes)
     private let leftShoulderPivot = SCNNode()
     private let leftForearmNode = SCNNode()
     private let leftPawNode = SCNNode()
     private let leftPawTipNode = SCNNode()
+    private var leftPawToes: [SCNNode] = []
     private let stylusNode = SCNNode()
 
     private let rightShoulderPivot = SCNNode()
     private let rightForearmNode = SCNNode()
     private let rightPawNode = SCNNode()
     private let rightPawTipNode = SCNNode()
+    private var rightPawToes: [SCNNode] = []
 
     // 6-Segment Tail
     private var tailSegments: [SCNNode] = []
@@ -809,40 +845,64 @@ private final class DeskPaw3DCoordinator {
         catRoot.position = SCNVector3(0, 0.0, -0.18)
         scene.rootNode.addChildNode(catRoot)
 
-        // Torso (unified smooth plush body)
-        torsoPivot.position = SCNVector3(0, -0.44, -0.14)
+        // Torso (chunky chibi vinyl silhouette + sitting haunches)
+        torsoPivot.position = SCNVector3(0, -0.46, -0.14)
         catRoot.addChildNode(torsoPivot)
 
-        let upperGeo = SCNCapsule(capRadius: 0.44, height: 1.08)
+        let upperGeo = SCNCapsule(capRadius: 0.42, height: 0.94)
         upperGeo.radialSegmentCount = 36
         upperGeo.capSegmentCount = 18
         torsoNode.geometry = upperGeo
-        torsoNode.position = SCNVector3(0, 0.06, 0)
-        torsoNode.scale = SCNVector3(1.10, 1.0, 0.92)
+        torsoNode.position = SCNVector3(0, 0.04, 0)
+        torsoNode.scale = SCNVector3(1.12, 0.98, 0.92)
         torsoPivot.addChildNode(torsoNode)
 
         let lowerGeo = SCNSphere(radius: 0.48)
         lowerGeo.segmentCount = 32
         torsoLowerNode.geometry = lowerGeo
-        torsoLowerNode.position = SCNVector3(0, -0.18, -0.02)
-        torsoLowerNode.scale = SCNVector3(1.12, 0.78, 0.96)
+        torsoLowerNode.position = SCNVector3(0, -0.16, -0.02)
+        torsoLowerNode.scale = SCNVector3(1.16, 0.78, 0.98)
         torsoPivot.addChildNode(torsoLowerNode)
 
-        let bellyGeo = SCNSphere(radius: 0.30)
+        let bellyGeo = SCNSphere(radius: 0.29)
         bellyGeo.segmentCount = 28
         bellyNode.geometry = bellyGeo
-        bellyNode.position = SCNVector3(0, 0.10, 0.24)
-        bellyNode.scale = SCNVector3(0.95, 1.15, 0.50)
+        bellyNode.position = SCNVector3(0, 0.06, 0.24)
+        bellyNode.scale = SCNVector3(0.95, 1.10, 0.48)
         torsoPivot.addChildNode(bellyNode)
 
-        // Tail chain (6 articulated 3D capsule segments sweeping right)
+        // Sitting chubby haunches & feet
+        let haunchGeo = SCNSphere(radius: 0.22)
+        haunchGeo.segmentCount = 24
+        haunchLNode.geometry = haunchGeo
+        haunchLNode.position = SCNVector3(-0.36, -0.22, 0.06)
+        haunchLNode.scale = SCNVector3(0.95, 1.05, 1.15)
+        torsoPivot.addChildNode(haunchLNode)
+
+        haunchRNode.geometry = haunchGeo.copy() as? SCNGeometry
+        haunchRNode.position = SCNVector3(0.36, -0.22, 0.06)
+        haunchRNode.scale = SCNVector3(0.95, 1.05, 1.15)
+        torsoPivot.addChildNode(haunchRNode)
+
+        let footGeo = SCNSphere(radius: 0.13)
+        footLNode.geometry = footGeo
+        footLNode.position = SCNVector3(-0.38, -0.34, 0.24)
+        footLNode.scale = SCNVector3(1.05, 0.65, 1.35)
+        torsoPivot.addChildNode(footLNode)
+
+        footRNode.geometry = footGeo.copy() as? SCNGeometry
+        footRNode.position = SCNVector3(0.38, -0.34, 0.24)
+        footRNode.scale = SCNVector3(1.05, 0.65, 1.35)
+        torsoPivot.addChildNode(footRNode)
+
+        // Tail chain (6 articulated 3D segments widening toward a fluffy indie bulb tip)
         var parentTail: SCNNode = torsoPivot
-        let segLengths: [CGFloat] = [0.22, 0.22, 0.21, 0.20, 0.18, 0.16]
-        let segRadii: [CGFloat] = [0.092, 0.086, 0.078, 0.070, 0.062, 0.056]
+        let segLengths: [CGFloat] = [0.20, 0.20, 0.20, 0.19, 0.18, 0.16]
+        let segRadii: [CGFloat] = [0.070, 0.078, 0.088, 0.098, 0.105, 0.092]
         for i in 0..<6 {
             let joint = SCNNode()
             if i == 0 {
-                joint.position = SCNVector3(0.32, -0.24, -0.28)
+                joint.position = SCNVector3(0.34, -0.22, -0.26)
             } else {
                 joint.position = SCNVector3(segLengths[i - 1], 0.0, 0.0)
             }
@@ -862,72 +922,87 @@ private final class DeskPaw3DCoordinator {
         tailCharmRoot.position = SCNVector3(0.14, 0, 0)
         parentTail.addChildNode(tailCharmRoot)
 
-        // Neck + Head
-        neckPivot.position = SCNVector3(0, 0.44, 0.04)
+        // Neck + Chibi Oversized Head
+        neckPivot.position = SCNVector3(0, 0.36, 0.04)
         torsoPivot.addChildNode(neckPivot)
 
-        let headGeo = SCNSphere(radius: 0.55)
+        let headGeo = SCNSphere(radius: 0.58)
         headGeo.segmentCount = 44
         headNode.geometry = headGeo
-        headNode.position = SCNVector3(0, 0.20, 0.02)
-        headNode.scale = SCNVector3(1.16, 0.90, 0.98)
+        headNode.position = SCNVector3(0, 0.16, 0.02)
+        headNode.scale = SCNVector3(1.22, 0.90, 0.95)
         neckPivot.addChildNode(headNode)
 
-        // Muzzle / Cheeks (soft plush pillows)
-        let cheekGeo = SCNSphere(radius: 0.095)
-        cheekGeo.segmentCount = 24
+        // Soft cheek puffs + cute ":3" indie toy mouth
+        let cheekGeo = SCNSphere(radius: 0.078)
+        cheekGeo.segmentCount = 20
         muzzleL.geometry = cheekGeo
-        muzzleL.position = SCNVector3(-0.072, -0.095, 0.495)
-        muzzleL.scale = SCNVector3(1.12, 0.72, 0.52)
+        muzzleL.position = SCNVector3(-0.068, -0.095, 0.505)
+        muzzleL.scale = SCNVector3(1.10, 0.72, 0.42)
         headNode.addChildNode(muzzleL)
 
         muzzleR.geometry = cheekGeo.copy() as? SCNGeometry
-        muzzleR.position = SCNVector3(0.072, -0.095, 0.495)
-        muzzleR.scale = SCNVector3(1.12, 0.72, 0.52)
+        muzzleR.position = SCNVector3(0.068, -0.095, 0.505)
+        muzzleR.scale = SCNVector3(1.10, 0.72, 0.42)
         headNode.addChildNode(muzzleR)
 
-        // 3D Nose
+        // Rounded Candy Nose (proudly sitting at surface z=0.586)
         noseNode.geometry = Cat3DShapes.noseGeometry()
-        noseNode.position = SCNVector3(0, -0.035, 0.542)
+        noseNode.position = SCNVector3(0, -0.032, 0.584)
+        noseNode.scale = SCNVector3(1.15, 0.95, 1.1)
         noseNode.materialOrCreate()
         headNode.addChildNode(noseNode)
 
-        // Cute 3D Smile "w" curves
-        let smileMat = Cat3DMaterials.mattePlastic(NSColor(calibratedRed: 0.75, green: 0.48, blue: 0.54, alpha: 0.85))
+        // Crisp ":3" Smile Arcs on surface z=0.576 (continuous smooth curved stroke)
+        let smileMat = Cat3DMaterials.mattePlastic(NSColor(calibratedRed: 0.92, green: 0.56, blue: 0.64, alpha: 0.95))
         for side in [-1.0, 1.0] {
-            let arc = SCNTorus(ringRadius: 0.055, pipeRadius: 0.011)
-            arc.firstMaterial = smileMat
-            let arcNode = SCNNode(geometry: arc)
-            arcNode.position = SCNVector3(side * 0.048, -0.115, 0.515)
-            arcNode.scale = SCNVector3(1.0, 0.7, 0.5)
-            headNode.addChildNode(arcNode)
+            let smilePath = NSBezierPath()
+            let rOut: CGFloat = 0.056
+            let rIn: CGFloat = 0.040
+            for i in 0...10 {
+                let a = .pi + CGFloat(i) / 10.0 * .pi
+                let pt = NSPoint(x: cos(a) * rOut, y: sin(a) * rOut)
+                if i == 0 { smilePath.move(to: pt) } else { smilePath.line(to: pt) }
+            }
+            for i in (0...10).reversed() {
+                let a = .pi + CGFloat(i) / 10.0 * .pi
+                smilePath.line(to: NSPoint(x: cos(a) * rIn, y: sin(a) * rIn))
+            }
+            smilePath.close()
+            let shape = SCNShape(path: smilePath, extrusionDepth: 0.018)
+            shape.chamferRadius = 0.005
+            shape.firstMaterial = smileMat
+            let smileNode = SCNNode(geometry: shape)
+            smileNode.position = SCNVector3(side * 0.047, -0.072, 0.566)
+            headNode.addChildNode(smileNode)
+            mouthNodes.append(smileNode)
         }
 
-        // 6 Whiskers
-        let whiskerMat = Cat3DMaterials.mattePlastic(NSColor(white: 0.82, alpha: 0.80))
+        // Chunky Indie Toy Whiskers (4 playful curved/thick whiskers)
+        let whiskerMat = Cat3DMaterials.mattePlastic(NSColor(white: 0.88, alpha: 0.90))
         for side in [-1.0, 1.0] {
-            for row in -1...1 {
-                let wGeo = SCNCylinder(radius: 0.008, height: 0.44)
+            for row in [-1, 1] {
+                let wGeo = SCNCapsule(capRadius: 0.011, height: 0.34)
                 wGeo.firstMaterial = whiskerMat
                 let wNode = SCNNode(geometry: wGeo)
-                wNode.position = SCNVector3(side * 0.46, -0.07 + Double(row) * 0.065, 0.34)
-                wNode.eulerAngles = SCNVector3(0.08, side * -0.25, .pi * 0.5 + side * Double(row) * 0.14)
+                wNode.position = SCNVector3(side * 0.48, -0.07 + Double(row) * 0.05, 0.35)
+                wNode.eulerAngles = SCNVector3(0.08, side * -0.22, .pi * 0.5 + side * Double(row) * 0.16)
                 headNode.addChildNode(wNode)
                 whiskerNodes.append(wNode)
             }
         }
 
-        // Ears (Left & Right Pivots)
-        leftEarPivot.position = SCNVector3(-0.34, 0.32, -0.03)
-        leftEarPivot.eulerAngles = SCNVector3(0.10, 0.14, 0.24)
+        // Wide Rounded Chibi Ears
+        leftEarPivot.position = SCNVector3(-0.36, 0.31, -0.03)
+        leftEarPivot.eulerAngles = SCNVector3(0.10, 0.14, 0.28)
         headNode.addChildNode(leftEarPivot)
 
-        rightEarPivot.position = SCNVector3(0.34, 0.32, -0.03)
-        rightEarPivot.eulerAngles = SCNVector3(0.10, -0.14, -0.24)
+        rightEarPivot.position = SCNVector3(0.36, 0.31, -0.03)
+        rightEarPivot.eulerAngles = SCNVector3(0.10, -0.14, -0.28)
         headNode.addChildNode(rightEarPivot)
 
-        let outerEarGeo = Cat3DShapes.catEarGeometry(width: 0.38, height: 0.44, depth: 0.12)
-        let innerEarGeo = Cat3DShapes.catEarGeometry(width: 0.22, height: 0.27, depth: 0.06)
+        let outerEarGeo = Cat3DShapes.catEarGeometry(width: 0.44, height: 0.43, depth: 0.13)
+        let innerEarGeo = Cat3DShapes.catEarGeometry(width: 0.26, height: 0.26, depth: 0.07)
 
         leftEarOuter.geometry = outerEarGeo
         leftEarOuter.position = SCNVector3(0, 0.02, -0.06)
@@ -970,8 +1045,8 @@ private final class DeskPaw3DCoordinator {
         rightEarPivot.addChildNode(rightFoldEar)
 
         // Eyes (Left & Right)
-        buildEye(pivot: leftEyePivot, iris: leftIrisNode, pupilGroup: leftPupilGroup, pupilCore: leftPupilCore, upperLid: leftUpperLid, lowerLid: leftLowerLid, happyArc: leftHappyArc, xPos: -0.22)
-        buildEye(pivot: rightEyePivot, iris: rightIrisNode, pupilGroup: rightPupilGroup, pupilCore: rightPupilCore, upperLid: rightUpperLid, lowerLid: rightLowerLid, happyArc: rightHappyArc, xPos: 0.22)
+        buildEye(pivot: leftEyePivot, eyeRim: leftEyeRim, iris: leftIrisNode, pupilGroup: leftPupilGroup, pupilCore: leftPupilCore, upperLid: leftUpperLid, lowerLid: leftLowerLid, happyArc: leftHappyArc, xPos: -0.22)
+        buildEye(pivot: rightEyePivot, eyeRim: rightEyeRim, iris: rightIrisNode, pupilGroup: rightPupilGroup, pupilCore: rightPupilCore, upperLid: rightUpperLid, lowerLid: rightLowerLid, happyArc: rightHappyArc, xPos: 0.22)
 
         // Arms & Paws (Left & Right 2-segment rigs)
         buildArm(
@@ -979,7 +1054,8 @@ private final class DeskPaw3DCoordinator {
             forearm: leftForearmNode,
             paw: leftPawNode,
             pawTip: leftPawTipNode,
-            position: SCNVector3(-0.42, 0.10, 0.14),
+            toeList: &leftPawToes,
+            position: SCNVector3(-0.42, 0.06, 0.14),
             addStylus: false
         )
         buildArm(
@@ -987,13 +1063,15 @@ private final class DeskPaw3DCoordinator {
             forearm: rightForearmNode,
             paw: rightPawNode,
             pawTip: rightPawTipNode,
-            position: SCNVector3(0.42, 0.10, 0.14),
+            toeList: &rightPawToes,
+            position: SCNVector3(0.42, 0.06, 0.14),
             addStylus: true
         )
     }
 
     private func buildEye(
         pivot: SCNNode,
+        eyeRim: SCNNode,
         iris: SCNNode,
         pupilGroup: SCNNode,
         pupilCore: SCNNode,
@@ -1002,53 +1080,63 @@ private final class DeskPaw3DCoordinator {
         happyArc: SCNNode,
         xPos: CGFloat
     ) {
-        pivot.position = SCNVector3(xPos, 0.04, 0.44)
+        pivot.position = SCNVector3(xPos, 0.03, 0.48)
         headNode.addChildNode(pivot)
 
+        // Crisp dark eyeliner ring (key indie toy / vinyl doll look)
+        let rimGeo = SCNTorus(ringRadius: 0.144, pipeRadius: 0.014)
+        rimGeo.firstMaterial = Cat3DMaterials.mattePlastic(NSColor(calibratedRed: 0.08, green: 0.08, blue: 0.11, alpha: 1))
+        eyeRim.geometry = rimGeo
+        eyeRim.eulerAngles = SCNVector3(.pi * 0.5, 0, 0)
+        eyeRim.position = SCNVector3(0, 0, 0.018)
+        eyeRim.scale = SCNVector3(1.02, 1.0, 1.08)
+        pivot.addChildNode(eyeRim)
+
         // Colored iris sphere slightly flattened on Z
-        let irisGeo = SCNSphere(radius: 0.135)
+        let irisGeo = SCNSphere(radius: 0.146)
         irisGeo.segmentCount = 28
         iris.geometry = irisGeo
-        iris.scale = SCNVector3(1.02, 1.08, 0.65)
+        iris.scale = SCNVector3(1.02, 1.08, 0.62)
         pivot.addChildNode(iris)
 
         // Glossy outer cornea lens
-        let corneaGeo = SCNSphere(radius: 0.142)
+        let corneaGeo = SCNSphere(radius: 0.152)
         corneaGeo.segmentCount = 24
         let corneaMat = SCNMaterial()
         corneaMat.lightingModel = .blinn
-        corneaMat.diffuse.contents = NSColor(white: 1.0, alpha: 0.06)
+        corneaMat.diffuse.contents = NSColor(white: 1.0, alpha: 0.05)
         corneaMat.specular.contents = NSColor.white
         corneaMat.shininess = 0.98
         corneaMat.transparency = 0.22
         corneaGeo.firstMaterial = corneaMat
         let cornea = SCNNode(geometry: corneaGeo)
-        cornea.scale = SCNVector3(1.02, 1.08, 0.68)
+        cornea.scale = SCNVector3(1.02, 1.08, 0.65)
         pivot.addChildNode(cornea)
 
-        // Moving pupil + 2 crisp white catchlights
+        // Moving big expressive pupil + big anime-toy catchlight
         pivot.addChildNode(pupilGroup)
-        let pupilGeo = SCNSphere(radius: 0.072)
+        let pupilGeo = SCNSphere(radius: 0.084)
         pupilGeo.segmentCount = 22
-        pupilGeo.firstMaterial = Cat3DMaterials.glossy(NSColor(white: 0.03, alpha: 1.0))
+        pupilGeo.firstMaterial = Cat3DMaterials.glossy(NSColor(white: 0.02, alpha: 1.0))
         pupilCore.geometry = pupilGeo
         pupilCore.position = SCNVector3(0, 0, 0.062)
-        pupilCore.scale = SCNVector3(0.82, 1.15, 0.55)
+        pupilCore.scale = SCNVector3(0.84, 1.12, 0.52)
         pupilGroup.addChildNode(pupilCore)
 
         let glintMat = Cat3DMaterials.glossy(.white, emission: .white)
-        let glint1 = SCNNode(geometry: SCNSphere(radius: 0.026))
+        let glint1 = SCNNode(geometry: SCNSphere(radius: 0.036))
         glint1.geometry?.firstMaterial = glintMat
-        glint1.position = SCNVector3(-0.036, 0.042, 0.088)
+        glint1.position = SCNVector3(-0.042, 0.048, 0.092)
+        glint1.scale = SCNVector3(1.15, 0.92, 0.6)
         pupilGroup.addChildNode(glint1)
 
-        let glint2 = SCNNode(geometry: SCNSphere(radius: 0.013))
+        let glint2 = SCNNode(geometry: SCNSphere(radius: 0.016))
         glint2.geometry?.firstMaterial = glintMat
-        glint2.position = SCNVector3(0.034, -0.028, 0.088)
+        glint2.position = SCNVector3(0.038, -0.034, 0.092)
         pupilGroup.addChildNode(glint2)
 
         // Eyelids (flush eye-shell covers hidden when open)
-        let lidGeo = SCNSphere(radius: 0.145)
+        let lidGeo = SCNSphere(radius: 0.156)
         lidGeo.segmentCount = 24
         upperLid.geometry = lidGeo
         upperLid.scale = SCNVector3(1.04, 1.02, 0.70)
@@ -1067,10 +1155,10 @@ private final class DeskPaw3DCoordinator {
         for i in 0..<5 {
             let t = CGFloat(i) / 4.0
             let ang = 0.25 * .pi + t * 0.5 * .pi
-            let r: CGFloat = 0.088
-            let seg = SCNNode(geometry: SCNCapsule(capRadius: 0.015, height: 0.056))
+            let r: CGFloat = 0.095
+            let seg = SCNNode(geometry: SCNCapsule(capRadius: 0.016, height: 0.058))
             seg.geometry?.firstMaterial = arcMat
-            seg.position = SCNVector3(-cos(ang) * r, sin(ang) * r - 0.055, 0.118)
+            seg.position = SCNVector3(-cos(ang) * r, sin(ang) * r - 0.058, 0.122)
             seg.eulerAngles = SCNVector3(0, 0, ang - .pi * 0.5)
             happyArc.addChildNode(seg)
         }
@@ -1083,33 +1171,43 @@ private final class DeskPaw3DCoordinator {
         forearm: SCNNode,
         paw: SCNNode,
         pawTip: SCNNode,
+        toeList: inout [SCNNode],
         position: SCNVector3,
         addStylus: Bool
     ) {
         shoulder.position = position
         torsoPivot.addChildNode(shoulder)
 
-        let armCap = SCNCapsule(capRadius: 0.10, height: 0.52)
+        let armCap = SCNCapsule(capRadius: 0.105, height: 0.48)
         armCap.radialSegmentCount = 20
         forearm.geometry = armCap
-        forearm.position = SCNVector3(0, -0.18, 0.10)
+        forearm.position = SCNVector3(0, -0.17, 0.10)
         forearm.eulerAngles = SCNVector3(-0.35, 0, 0)
         shoulder.addChildNode(forearm)
 
-        let pawSphere = SCNSphere(radius: 0.13)
+        let pawSphere = SCNSphere(radius: 0.135)
         pawSphere.segmentCount = 24
         paw.geometry = pawSphere
-        paw.position = SCNVector3(0, -0.22, 0.04)
-        paw.scale = SCNVector3(1.08, 0.74, 1.24)
+        paw.position = SCNVector3(0, -0.21, 0.04)
+        paw.scale = SCNVector3(1.12, 0.76, 1.24)
         paw.eulerAngles = SCNVector3(0.45, 0, 0)
         forearm.addChildNode(paw)
 
-        let tipSphere = SCNSphere(radius: 0.112)
+        let tipSphere = SCNSphere(radius: 0.115)
         tipSphere.segmentCount = 20
         pawTip.geometry = tipSphere
-        pawTip.position = SCNVector3(0, -0.03, 0.055)
-        pawTip.scale = SCNVector3(1.02, 0.72, 1.15)
+        pawTip.position = SCNVector3(0, -0.025, 0.055)
+        pawTip.scale = SCNVector3(1.04, 0.74, 1.15)
         paw.addChildNode(pawTip)
+
+        // 3 chunky vinyl-toy toes at the front of the paw
+        for dx in [-0.068, 0.0, 0.068] {
+            let toe = SCNNode(geometry: SCNSphere(radius: 0.048))
+            toe.position = SCNVector3(dx, -0.02, 0.135)
+            toe.scale = SCNVector3(0.95, 0.85, 1.15)
+            paw.addChildNode(toe)
+            toeList.append(toe)
+        }
 
         if addStylus {
             let pen = SCNCylinder(radius: 0.018, height: 0.44)
@@ -1246,39 +1344,50 @@ private final class DeskPaw3DCoordinator {
             antlersGroup.addChildNode(branch)
         }
 
-        // Headphones (Walkman / Studio / Gaming RGB) - solid smooth extruded arch
-        headNode.addChildNode(headphonesGroup)
+        // Headphones (Walkman / Studio / Gaming RGB) - attached to neckPivot so head squash never warps earcups
+        neckPivot.addChildNode(headphonesGroup)
+        headphonesGroup.position = SCNVector3(0, 0.16, 0.02)
         let archPath = NSBezierPath()
-        let outR: CGFloat = 0.655
-        let inR: CGFloat = 0.585
-        archPath.appendArc(withCenter: NSPoint(x: 0, y: 0.02), radius: outR, startAngle: 0, endAngle: 180, clockwise: false)
-        archPath.appendArc(withCenter: NSPoint(x: 0, y: 0.02), radius: inR, startAngle: 180, endAngle: 0, clockwise: true)
+        let outRx: CGFloat = 0.72
+        let outRy: CGFloat = 0.56
+        let inRx: CGFloat = 0.65
+        let inRy: CGFloat = 0.49
+        let steps = 28
+        for i in 0...steps {
+            let a = CGFloat(i) / CGFloat(steps) * .pi
+            let pt = NSPoint(x: cos(a) * outRx, y: sin(a) * outRy)
+            if i == 0 { archPath.move(to: pt) } else { archPath.line(to: pt) }
+        }
+        for i in (0...steps).reversed() {
+            let a = CGFloat(i) / CGFloat(steps) * .pi
+            archPath.line(to: NSPoint(x: cos(a) * inRx, y: sin(a) * inRy))
+        }
         archPath.close()
-        let bandShape = SCNShape(path: archPath, extrusionDepth: 0.075)
+        let bandShape = SCNShape(path: archPath, extrusionDepth: 0.08)
         bandShape.chamferRadius = 0.016
         hpBandNode.geometry = bandShape
-        hpBandNode.position = SCNVector3(0, 0.02, -0.037)
+        hpBandNode.position = SCNVector3(0, 0.02, -0.04)
         headphonesGroup.addChildNode(hpBandNode)
 
-        let cupGeo = SCNCylinder(radius: 0.17, height: 0.10)
+        let cupGeo = SCNCylinder(radius: 0.16, height: 0.105)
         hpCupL.geometry = cupGeo
-        hpCupL.position = SCNVector3(-0.62, 0.02, 0.02)
+        hpCupL.position = SCNVector3(-0.70, 0.01, 0.02)
         hpCupL.eulerAngles = SCNVector3(0, 0, .pi * 0.5)
         headphonesGroup.addChildNode(hpCupL)
 
         hpCupR.geometry = cupGeo.copy() as? SCNGeometry
-        hpCupR.position = SCNVector3(0.62, 0.02, 0.02)
+        hpCupR.position = SCNVector3(0.70, 0.01, 0.02)
         hpCupR.eulerAngles = SCNVector3(0, 0, .pi * 0.5)
         headphonesGroup.addChildNode(hpCupR)
 
-        let rgbRingGeo = SCNTorus(ringRadius: 0.13, pipeRadius: 0.018)
+        let rgbRingGeo = SCNTorus(ringRadius: 0.125, pipeRadius: 0.018)
         hpRgbRingL.geometry = rgbRingGeo
-        hpRgbRingL.position = SCNVector3(-0.675, 0.02, 0.02)
+        hpRgbRingL.position = SCNVector3(-0.755, 0.01, 0.02)
         hpRgbRingL.eulerAngles = SCNVector3(0, 0, .pi * 0.5)
         headphonesGroup.addChildNode(hpRgbRingL)
 
         hpRgbRingR.geometry = rgbRingGeo.copy() as? SCNGeometry
-        hpRgbRingR.position = SCNVector3(0.675, 0.02, 0.02)
+        hpRgbRingR.position = SCNVector3(0.755, 0.01, 0.02)
         hpRgbRingR.eulerAngles = SCNVector3(0, 0, .pi * 0.5)
         headphonesGroup.addChildNode(hpRgbRingR)
     }
@@ -1290,11 +1399,11 @@ private final class DeskPaw3DCoordinator {
         deskGroup.eulerAngles = SCNVector3(0.28, 0, 0)
         scene.rootNode.addChildNode(deskGroup)
 
-        // 1. 65% Mechanical 3D Keyboard
+        // 1. 65% Mechanical 3D Keyboard (chunky rounded indie-toy aesthetic)
         deskGroup.addChildNode(keyboardGroup)
         let kbW: CGFloat = 2.04
         let kbD: CGFloat = 0.78
-        let kbBox = SCNBox(width: kbW, height: 0.12, length: kbD, chamferRadius: 0.03)
+        let kbBox = SCNBox(width: kbW, height: 0.13, length: kbD, chamferRadius: 0.045)
         kbChassisNode.geometry = kbBox
         keyboardGroup.addChildNode(kbChassisNode)
 
@@ -1324,7 +1433,7 @@ private final class DeskPaw3DCoordinator {
             var cursorUnit: CGFloat = 0
             for keyDef in row {
                 let w = keyDef.width * unitW - 0.015
-                let kBox = SCNBox(width: w, height: 0.055, length: rowStepZ - 0.018, chamferRadius: 0.012)
+                let kBox = SCNBox(width: w, height: 0.062, length: rowStepZ - 0.018, chamferRadius: 0.020)
                 kBox.firstMaterial = Cat3DMaterials.mattePlastic(NSColor(calibratedWhite: 0.16, alpha: 1))
                 let kNode = SCNNode(geometry: kBox)
                 let cx = startX + (cursorUnit + keyDef.width * 0.5) * unitW
@@ -1475,17 +1584,29 @@ private final class DeskPaw3DCoordinator {
             floatingKeyNodes.append(node)
         }
 
-        // 10 3D Purr Hearts
-        let heartGeo = Cat3DShapes.heartGeometry(scale: 0.16)
-        heartGeo.firstMaterial = Cat3DMaterials.glossy(
-            NSColor(calibratedRed: 1.0, green: 0.36, blue: 0.52, alpha: 1.0),
-            emission: NSColor(calibratedRed: 0.65, green: 0.10, blue: 0.22, alpha: 1.0)
+        // 10 3D Plump Vinyl Hearts (composite 3D spheres + cone)
+        let heartMat = Cat3DMaterials.glossy(
+            NSColor(calibratedRed: 1.0, green: 0.36, blue: 0.56, alpha: 1.0),
+            emission: NSColor(calibratedRed: 0.72, green: 0.10, blue: 0.28, alpha: 1.0)
         )
         for _ in 0..<10 {
-            let node = SCNNode(geometry: heartGeo)
-            node.isHidden = true
-            scene.rootNode.addChildNode(node)
-            purrHeartNodes.append(node)
+            let hNode = SCNNode()
+            let lobeGeo = SCNSphere(radius: 0.052)
+            lobeGeo.firstMaterial = heartMat
+            let l1 = SCNNode(geometry: lobeGeo)
+            l1.position = SCNVector3(-0.036, 0.028, 0)
+            let l2 = SCNNode(geometry: lobeGeo)
+            l2.position = SCNVector3(0.036, 0.028, 0)
+            let tip = SCNNode(geometry: SCNCone(topRadius: 0.072, bottomRadius: 0.005, height: 0.095))
+            tip.geometry?.firstMaterial = heartMat
+            tip.position = SCNVector3(0, -0.025, 0)
+            tip.scale = SCNVector3(1.1, 1.0, 0.72)
+            hNode.addChildNode(l1)
+            hNode.addChildNode(l2)
+            hNode.addChildNode(tip)
+            hNode.isHidden = true
+            scene.rootNode.addChildNode(hNode)
+            purrHeartNodes.append(hNode)
         }
 
         // 18 Ambient 3D Snow / Starlight nodes
@@ -1529,7 +1650,7 @@ private final class DeskPaw3DCoordinator {
 
     private func buildStickerHulls() {
         let hullMat = Cat3DMaterials.stickerHullMaterial()
-        let targets = [torsoNode, torsoLowerNode, headNode, leftEarOuter, rightEarOuter, leftFoldEar, rightFoldEar] + tailGeometryNodes + [leftForearmNode, leftPawNode, rightForearmNode, rightPawNode]
+        let targets = [torsoNode, torsoLowerNode, haunchLNode, haunchRNode, footLNode, footRNode, headNode, leftEarOuter, rightEarOuter, leftFoldEar, rightFoldEar] + tailGeometryNodes + [leftForearmNode, leftPawNode, rightForearmNode, rightPawNode]
         for src in targets {
             guard let geo = src.geometry?.copy() as? SCNGeometry else { continue }
             geo.firstMaterial = hullMat
@@ -1587,34 +1708,45 @@ private final class DeskPaw3DCoordinator {
             }
         }
 
-        // 5. Breathing, Lifting, Head Bob/Tilt, Purr, Ears
+        // 5. Breathing, Squash & Stretch, Lifting, Head Bob/Tilt, Purr, Ears
         let breathe = sin(engine.breathePhase)
+        let tapImpulse = max(engine.leftPawDown, engine.rightPawDown)
+        let purrSquash = (mood == .purring) ? sin(engine.breathePhase * 6.0) * 0.03 : 0.0
+        let danceBounce: Double = (mood == .dancing) ? abs(sin(engine.dancePhase)) * 0.09 : 0.0
+        let squashAmt = tapImpulse * 0.045 + purrSquash + (mood == .dancing ? cos(engine.dancePhase * 2.0) * 0.04 : 0.0)
         let liftOffset: Double = (mood == .lifted) ? 0.24 : 0.0
-        let danceBounce: Double = (mood == .dancing) ? abs(sin(engine.dancePhase)) * 0.08 : 0.0
+        let stretchLift = (mood == .lifted) ? 0.08 : 0.0
         catRoot.position = SCNVector3(0, liftOffset + danceBounce, -0.18)
+        catRoot.scale = SCNVector3(
+            1.0 + squashAmt - stretchLift * 0.5,
+            1.0 - squashAmt + stretchLift,
+            1.0 + squashAmt - stretchLift * 0.5
+        )
 
         torsoNode.scale = SCNVector3(
-            1.06 + breathe * 0.015,
-            1.08 - breathe * 0.015,
-            0.88 + breathe * 0.015
+            1.12 + breathe * 0.018,
+            0.98 - breathe * 0.018,
+            0.92 + breathe * 0.018
         )
+        let typingLean = (mood == .typing) ? (engine.leftPawTargetNorm - 0.5) * 0.10 : 0.0
         torsoPivot.eulerAngles = SCNVector3(
             mood == .napping ? 0.14 : 0.0,
             0,
-            mood == .lifted ? sin(engine.breathePhase * 3.0) * 0.08 : 0.0
+            mood == .lifted ? sin(engine.breathePhase * 3.0) * 0.10 : typingLean
         )
 
         neckPivot.eulerAngles = SCNVector3(
-            (mood == .napping ? 0.18 : 0.04) + engine.eyeOffsetY * 0.10,
-            engine.eyeOffsetX * 0.16,
-            engine.headTilt * 1.4
+            (mood == .napping ? 0.18 : 0.04) + engine.eyeOffsetY * 0.11,
+            engine.eyeOffsetX * 0.18,
+            engine.headTilt * 1.5 + tapImpulse * (engine.leftPawDown > engine.rightPawDown ? -0.05 : 0.05)
         )
-        headNode.position = SCNVector3(0, 0.20 - engine.headBob * 0.012, 0.02)
+        headNode.position = SCNVector3(0, 0.16 - engine.headBob * 0.014, 0.02)
+        headphonesGroup.position = headNode.position
 
-        // Ear subtle twitch when purring or typing
-        let earTwitch = (mood == .purring) ? sin(engine.breathePhase * 6.0) * 0.09 : sin(engine.breathePhase * 1.4) * 0.02
-        leftEarPivot.eulerAngles = SCNVector3(0.10, 0.14, 0.24 + earTwitch)
-        rightEarPivot.eulerAngles = SCNVector3(0.10, -0.14, -0.24 - earTwitch)
+        // Ear expressive twitch
+        let earTwitch = (mood == .purring) ? sin(engine.breathePhase * 6.0) * 0.11 : sin(engine.breathePhase * 1.6) * 0.03 + tapImpulse * 0.05
+        leftEarPivot.eulerAngles = SCNVector3(0.10, 0.14, 0.28 + earTwitch)
+        rightEarPivot.eulerAngles = SCNVector3(0.10, -0.14, -0.28 - earTwitch)
 
         // 6. 3D Eye Tracking, Blinking, Happy Arcs & Password Shield
         syncEyes(engine: engine, mood: mood)
@@ -1678,8 +1810,18 @@ private final class DeskPaw3DCoordinator {
         headNode.geometry?.firstMaterial = headMat
         torsoNode.geometry?.firstMaterial = torsoMat
         torsoLowerNode.geometry?.firstMaterial = torsoMat
+        haunchLNode.geometry?.firstMaterial = solidFurMat
+        haunchRNode.geometry?.firstMaterial = solidFurMat
+        footLNode.geometry?.firstMaterial = pawMat
+        footRNode.geometry?.firstMaterial = pawMat
         bellyNode.geometry?.firstMaterial = bellyMat
         bellyNode.isHidden = (pal.pattern != .tuxedo && pal.pattern != .bicolor && pal.pattern != .calico)
+
+        let mouthCol: NSColor = (pal.fur.luminance < 0.45 || pal.pattern == .pointed)
+            ? NSColor(calibratedRed: 0.96, green: 0.62, blue: 0.70, alpha: 0.95)
+            : NSColor(calibratedRed: 0.22, green: 0.16, blue: 0.20, alpha: 0.95)
+        let mouthMat = Cat3DMaterials.mattePlastic(mouthCol)
+        for m in mouthNodes { m.geometry?.firstMaterial = mouthMat }
 
         muzzleL.geometry?.firstMaterial = muzzleMat
         muzzleR.geometry?.firstMaterial = muzzleMat
@@ -1715,6 +1857,9 @@ private final class DeskPaw3DCoordinator {
         rightPawNode.geometry?.firstMaterial = pawMat
         leftPawTipNode.geometry?.firstMaterial = pawMat
         rightPawTipNode.geometry?.firstMaterial = pawMat
+        for t in leftPawToes + rightPawToes {
+            t.geometry?.firstMaterial = pawMat
+        }
 
         for (idx, segGeo) in tailGeometryNodes.enumerated() {
             segGeo.geometry?.firstMaterial = (pal.pattern == .pointed || idx % 2 == 1 && pal.pattern == .tabby) ? earAccentMat : solidFurMat
@@ -1735,6 +1880,9 @@ private final class DeskPaw3DCoordinator {
         let blink = engine.blinkAmount
         leftHappyArc.isHidden = !isPurr
         rightHappyArc.isHidden = !isPurr
+        let hideRim = isPurr || blink > 0.35
+        leftEyeRim.isHidden = hideRim
+        rightEyeRim.isHidden = hideRim
 
         if isPurr {
             leftUpperLid.isHidden = false
@@ -2068,9 +2216,9 @@ private final class DeskPaw3DCoordinator {
                 let t = h.age / max(h.lifetime, 0.01)
                 node.isHidden = false
                 node.position = SCNVector3(
-                    h.x * 0.022 + sin(t * 5.0) * 0.08,
-                    0.55 + (-h.y) * 0.018 + t * 0.65,
-                    0.45
+                    h.x * 0.024 + sin(t * 5.0) * 0.08,
+                    0.82 + (-h.y) * 0.018 + t * 0.65,
+                    0.48
                 )
                 node.eulerAngles = SCNVector3(0, t * .pi * 1.5, 0)
                 node.opacity = max(0, 1.0 - t)

@@ -6,6 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/LookForExcuses/deskpaw/releases/latest"><img src="https://img.shields.io/badge/release-v1.1.0-F5A623?style=flat-square&labelColor=0D1117" alt="Release v1.1.0"></a>
+  <a href="https://github.com/LookForExcuses/deskpaw/releases"><img src="https://img.shields.io/github/downloads/LookForExcuses/deskpaw/total?style=flat-square&label=downloads&color=34D399&labelColor=0D1117" alt="GitHub Downloads"></a>
   <a href="https://deskpaw.vercel.app"><img src="https://img.shields.io/badge/website-deskpaw.vercel.app-9FE848?style=flat-square&labelColor=0D1117" alt="Website"></a>
   <img src="https://img.shields.io/badge/macOS-13.0%2B-94A3B8?style=flat-square&labelColor=0D1117" alt="macOS 13+">
   <img src="https://img.shields.io/badge/arch-Apple_Silicon_%26_Intel-94A3B8?style=flat-square&labelColor=0D1117" alt="Universal Binary">
